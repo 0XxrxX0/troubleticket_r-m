@@ -480,7 +480,7 @@ class TicketController extends Controller
     }
 
     /**
-     * Admin Intervention: Change priority or Reassign/Assign technician.
+     * Admin Intervention: Change priority, Reassign technician, Escalate, or Add Internal Notes.
      */
     public function intervene(Request $request, Ticket $ticket)
     {
@@ -490,12 +490,13 @@ class TicketController extends Controller
         }
 
         $request->validate([
-            'action_type' => 'required|in:change_priority,reassign_technician',
+            'action_type' => 'required|in:change_priority,reassign_technician,escalate,internal_note',
             'reason' => 'required|string|min:5',
             'new_priority' => 'required_if:action_type,change_priority|in:low,medium,high,critical',
             'new_technician_id' => 'required_if:action_type,reassign_technician|exists:users,id',
+            'escalation_level' => 'required_if:action_type,escalate|string',
         ], [
-            'reason.required' => 'Alasan intervensi administratif wajib diisi untuk keperluan Audit Trail.',
+            'reason.required' => 'Alasan intervensi / catatan wajib diisi untuk keperluan Audit Trail.',
         ]);
 
         DB::transaction(function () use ($ticket, $user, $request) {
@@ -548,9 +549,32 @@ class TicketController extends Controller
                     'reason' => "Penugasan teknisi dialihkan ke {$newTech->name} oleh Admin",
                     'notes' => $request->reason,
                 ]);
+            } elseif ($request->action_type === 'escalate') {
+                $level = $request->escalation_level ?? 'Level 1 - Supervisor';
+                AuditLog::log('intervention_escalate', $ticket, null, ['level' => $level, 'notes' => $request->reason], "Eskalasi tiket ke {$level}");
+
+                TicketStatusHistory::create([
+                    'ticket_id' => $ticket->id,
+                    'changed_by' => $user->id,
+                    'from_status' => $ticket->status,
+                    'to_status' => $ticket->status,
+                    'reason' => "Eskalasi administratif ke {$level} oleh Admin",
+                    'notes' => $request->reason,
+                ]);
+            } elseif ($request->action_type === 'internal_note') {
+                AuditLog::log('intervention_internal_note', $ticket, null, ['note' => $request->reason], "Catatan internal admin ditambahkan");
+
+                TicketStatusHistory::create([
+                    'ticket_id' => $ticket->id,
+                    'changed_by' => $user->id,
+                    'from_status' => $ticket->status,
+                    'to_status' => $ticket->status,
+                    'reason' => "Catatan Internal Administrator",
+                    'notes' => $request->reason,
+                ]);
             }
         });
 
-        return redirect()->route('tickets.show', $ticket)->with('success', 'Intervensi berhasil dieksekusi dan tercatat di Audit Log.');
+        return redirect()->route('tickets.show', $ticket)->with('success', 'Tindakan intervensi berhasil dieksekusi dan tercatat di Audit Log.');
     }
 }

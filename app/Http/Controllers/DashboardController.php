@@ -25,11 +25,31 @@ class DashboardController extends Controller
     private function adminDashboard(Request $request)
     {
         $plantId = $request->query('plant_id');
+        $period = $request->query('period', 'all');
 
-        $ticketQuery = Ticket::with(['machine.plant', 'reporter', 'activeAssignment.technician']);
+        $ticketQuery = Ticket::with(['machine.plant', 'reporter', 'activeAssignment.technician', 'problemCategory']);
+
         if ($plantId) {
             $ticketQuery->whereHas('machine', fn($q) => $q->where('plant_id', $plantId));
         }
+
+        // Period filter
+        if ($period === 'today') {
+            $ticketQuery->whereDate('created_at', today());
+        } elseif ($period === 'this_week') {
+            $ticketQuery->whereBetween('created_at', [now()->startOfWeek(), now()->endOfWeek()]);
+        } elseif ($period === 'this_month') {
+            $ticketQuery->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()]);
+        }
+
+        // SLA threshold: open > 2 hours without claim, or in_progress/pending > 24 hours
+        $overdueSlaCount = (clone $ticketQuery)->where(function ($q) {
+            $q->where(function ($openQ) {
+                $openQ->where('status', 'open')->where('created_at', '<=', now()->subHours(2));
+            })->orWhere(function ($activeQ) {
+                $activeQ->whereIn('status', ['in_progress', 'pending'])->where('created_at', '<=', now()->subHours(24));
+            });
+        })->count();
 
         $stats = [
             'total' => (clone $ticketQuery)->count(),
@@ -39,13 +59,26 @@ class DashboardController extends Controller
             'resolved' => (clone $ticketQuery)->where('status', 'resolved')->count(),
             'closed' => (clone $ticketQuery)->where('status', 'closed')->count(),
             'critical' => (clone $ticketQuery)->where('priority', 'critical')->whereNotIn('status', ['closed'])->count(),
+            'sla_overdue' => $overdueSlaCount,
             'active_machines' => Machine::where('status', 'operational')->count(),
+            'total_machines' => Machine::where('status', '!=', 'inactive')->count(),
             'available_techs' => User::where('role', 'technician')->where('is_active', true)->count(),
         ];
 
         $recentTickets = (clone $ticketQuery)->latest()->take(10)->get();
+        $plants = \App\Models\Plant::where('is_active', true)->get();
 
-        return view('dashboards.admin', compact('stats', 'recentTickets', 'plantId'));
+        // Technician workloads
+        $technicianWorkloads = User::where('role', 'technician')
+            ->where('is_active', true)
+            ->withCount(['assignments as active_jobs_count' => function ($q) {
+                $q->where('status', 'active')->whereHas('ticket', function ($tq) {
+                    $tq->whereIn('status', ['in_progress', 'pending']);
+                });
+            }])
+            ->get();
+
+        return view('dashboards.admin', compact('stats', 'recentTickets', 'plants', 'plantId', 'period', 'technicianWorkloads'));
     }
 
     private function technicianDashboard(Request $request)

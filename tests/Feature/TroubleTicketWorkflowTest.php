@@ -176,4 +176,94 @@ class TroubleTicketWorkflowTest extends TestCase
             'reason' => 'Target produksi mendesak dari Plant Manager',
         ]);
     }
+
+    public function test_admin_can_create_ticket_on_behalf_of_operator(): void
+    {
+        $response = $this->actingAs($this->admin)->post(route('tickets.store'), [
+            'machine_id' => $this->machine->id,
+            'problem_category_id' => $this->category->id,
+            'priority' => 'critical',
+            'description' => 'Laporan masuk via telepon dari operator shift 2 mengenai hidrolik bocor.',
+            'reporter_id' => $this->operator->id,
+            'initial_technician_id' => $this->technician1->id,
+        ]);
+
+        $ticket = Ticket::where('priority', 'critical')->first();
+        $this->assertNotNull($ticket);
+        $this->assertEquals($this->admin->id, $ticket->created_by);
+        $this->assertEquals($this->operator->id, $ticket->reporter_id);
+        $this->assertEquals('open', $ticket->status);
+        $this->assertEquals($this->technician1->id, $ticket->activeAssignment->technician_id);
+    }
+
+    public function test_admin_can_manage_organization_master_data(): void
+    {
+        // 1. Create new plant
+        $plantRes = $this->actingAs($this->admin)->post(route('organization.plants.store'), [
+            'code' => 'PLT-02',
+            'name' => 'Plant Karawang',
+            'address' => 'Kawasan KIIC Karawang Barat',
+        ]);
+        $plantRes->assertRedirect(route('organization.index', ['tab' => 'plants']));
+        $this->assertDatabaseHas('plants', ['code' => 'PLT-02', 'name' => 'Plant Karawang']);
+
+        // 2. Create new department
+        $deptRes = $this->actingAs($this->admin)->post(route('organization.departments.store'), [
+            'code' => 'DEPT-WLD',
+            'name' => 'Departemen Robotic Welding',
+            'description' => 'Area pengelasan bodi presisi',
+        ]);
+        $deptRes->assertRedirect(route('organization.index', ['tab' => 'departments']));
+        $this->assertDatabaseHas('departments', ['code' => 'DEPT-WLD']);
+
+        // 3. Create new problem category
+        $catRes = $this->actingAs($this->admin)->post(route('organization.categories.store'), [
+            'name' => 'Kerusakan Pneumatik & Kompresor',
+            'description' => 'Tekanan angin drop / bocor',
+        ]);
+        $catRes->assertRedirect(route('organization.index', ['tab' => 'categories']));
+        $this->assertDatabaseHas('problem_categories', ['name' => 'Kerusakan Pneumatik & Kompresor']);
+    }
+
+    public function test_admin_intervention_reassign_and_internal_notes(): void
+    {
+        $ticket = Ticket::create([
+            'ticket_number' => 'TRB-2026-8888',
+            'created_by' => $this->operator->id,
+            'reporter_id' => $this->operator->id,
+            'machine_id' => $this->machine->id,
+            'problem_category_id' => $this->category->id,
+            'priority' => 'medium',
+            'status' => 'in_progress',
+            'description' => 'Sensor proximity error.',
+        ]);
+
+        // Reassign
+        $reassignRes = $this->actingAs($this->admin)->post(route('tickets.intervene', $ticket), [
+            'action_type' => 'reassign_technician',
+            'new_technician_id' => $this->technician2->id,
+            'reason' => 'Teknisi 1 ditugaskan ke line darurat',
+        ]);
+        $ticket->refresh();
+        $this->assertEquals($this->technician2->id, $ticket->activeAssignment->technician_id);
+
+        // Escalation
+        $escalateRes = $this->actingAs($this->admin)->post(route('tickets.intervene', $ticket), [
+            'action_type' => 'escalate',
+            'escalation_level' => 'Level 2 - Manager Maintenance & Engineering',
+            'reason' => 'Tiket butuh koordinasi departemen tooling',
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'intervention_escalate',
+        ]);
+
+        // Internal note
+        $noteRes = $this->actingAs($this->admin)->post(route('tickets.intervene', $ticket), [
+            'action_type' => 'internal_note',
+            'reason' => 'Periksa apakah kabel grounding terlepas',
+        ]);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'intervention_internal_note',
+        ]);
+    }
 }

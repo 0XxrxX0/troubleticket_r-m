@@ -468,15 +468,22 @@
                                 <svg class="w-4 h-4 me-1.5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
                                 Intervensi Administrator (Audit Trail)
                             </h3>
-                            <p class="text-[11px] text-gray-500 mt-0.5">Override teknisi atau ubah prioritas sistem jika tiket terhambat atau melewati SLA.</p>
+                            <p class="text-[11px] text-gray-500 mt-0.5">Override teknisi, ubah prioritas, eskalasi, atau tambahkan catatan internal tim.</p>
                         </div>
 
-                        <div class="flex space-x-2 text-xs font-semibold">
-                            <button type="button" @click="tab = 'reassign'" :class="tab === 'reassign' ? 'bg-red-700 text-white' : 'bg-gray-100 text-gray-600'" class="px-2.5 py-1 rounded-md transition">
+                        <!-- Tab Selectors -->
+                        <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
+                            <button type="button" @click="tab = 'reassign'" :class="tab === 'reassign' ? 'bg-red-700 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'" class="px-2 py-1.5 rounded-lg transition text-center">
                                 Reassign Teknisi
                             </button>
-                            <button type="button" @click="tab = 'priority'" :class="tab === 'priority' ? 'bg-red-700 text-white' : 'bg-gray-100 text-gray-600'" class="px-2.5 py-1 rounded-md transition">
+                            <button type="button" @click="tab = 'priority'" :class="tab === 'priority' ? 'bg-red-700 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'" class="px-2 py-1.5 rounded-lg transition text-center">
                                 Ubah Prioritas
+                            </button>
+                            <button type="button" @click="tab = 'escalate'" :class="tab === 'escalate' ? 'bg-red-700 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'" class="px-2 py-1.5 rounded-lg transition text-center">
+                                Eskalasi SLA
+                            </button>
+                            <button type="button" @click="tab = 'note'" :class="tab === 'note' ? 'bg-red-700 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'" class="px-2 py-1.5 rounded-lg transition text-center">
+                                Catatan Internal
                             </button>
                         </div>
 
@@ -499,7 +506,7 @@
 
                                 <div>
                                     <label class="block text-xs font-bold text-gray-700 mb-1">Alasan Pengalihan (Wajib untuk Audit Log)</label>
-                                    <textarea name="reason" rows="2" required placeholder="Contoh: Teknisi lama izin sakit / overload penanganan mesin lain..." class="w-full text-xs rounded-lg border-gray-300"></textarea>
+                                    <textarea name="reason" rows="2" required placeholder="Contoh: Teknisi sebelumnya ditugaskan menangani breakdown mesin utama..." class="w-full text-xs rounded-lg border-gray-300"></textarea>
                                 </div>
 
                                 <button type="submit" class="w-full py-2 bg-red-700 hover:bg-red-800 text-white font-bold text-xs rounded-lg transition shadow-xs">
@@ -531,6 +538,49 @@
 
                                 <button type="submit" class="w-full py-2 bg-red-700 hover:bg-red-800 text-white font-bold text-xs rounded-lg transition shadow-xs">
                                     Simpan Perubahan Prioritas
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Form Escalation -->
+                        <div x-show="tab === 'escalate'">
+                            <form method="POST" action="{{ route('tickets.intervene', $ticket) }}" class="space-y-3">
+                                @csrf
+                                <input type="hidden" name="action_type" value="escalate">
+
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">Tingkat Eskalasi</label>
+                                    <select name="escalation_level" required class="w-full text-xs rounded-lg border-gray-300">
+                                        <option value="Level 1 - Supervisor Maintenance">Level 1 - Supervisor Maintenance</option>
+                                        <option value="Level 2 - Manager Maintenance & Engineering">Level 2 - Manager Maintenance & Engineering</option>
+                                        <option value="Level 3 - General Manager Factory">Level 3 - General Manager Factory</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">Alasan & Tindakan Eskalasi</label>
+                                    <textarea name="reason" rows="2" required placeholder="Contoh: Tiket pending sparepart lebih dari 48 jam, membutuhkan approval pembelian khusus vendor..." class="w-full text-xs rounded-lg border-gray-300"></textarea>
+                                </div>
+
+                                <button type="submit" class="w-full py-2 bg-red-700 hover:bg-red-800 text-white font-bold text-xs rounded-lg transition shadow-xs">
+                                    Kirim Eskalasi Administratif
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Form Internal Note -->
+                        <div x-show="tab === 'note'">
+                            <form method="POST" action="{{ route('tickets.intervene', $ticket) }}" class="space-y-3">
+                                @csrf
+                                <input type="hidden" name="action_type" value="internal_note">
+
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">Catatan Internal Khusus Tim Admin & Teknisi</label>
+                                    <textarea name="reason" rows="3" required placeholder="Catatan teknis khusus atau instruksi pengamanan yang tidak perlu dibagikan ke pelapor..." class="w-full text-xs rounded-lg border-gray-300"></textarea>
+                                </div>
+
+                                <button type="submit" class="w-full py-2 bg-gray-800 hover:bg-gray-900 text-white font-bold text-xs rounded-lg transition shadow-xs">
+                                    Simpan Catatan Internal
                                 </button>
                             </form>
                         </div>
