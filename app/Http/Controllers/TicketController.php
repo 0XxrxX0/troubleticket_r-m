@@ -1,0 +1,556 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AuditLog;
+use App\Models\Machine;
+use App\Models\Plant;
+use App\Models\ProblemCategory;
+use App\Models\RepairReport;
+use App\Models\Ticket;
+use App\Models\TicketAssignment;
+use App\Models\TicketAttachment;
+use App\Models\TicketFeedback;
+use App\Models\TicketStatusHistory;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+class TicketController extends Controller
+{
+    public function index(Request $request)
+    {
+        $user = auth()->user();
+
+        $query = Ticket::with(['machine.plant', 'reporter', 'activeAssignment.technician', 'problemCategory']);
+
+        // Role filtering
+        if ($user->isOperator()) {
+            $query->where('reporter_id', $user->id);
+        } elseif ($user->isTechnician()) {
+            $filterTab = $request->query('tab', 'all');
+            if ($filterTab === 'open') {
+                $query->where('status', 'open');
+            } elseif ($filterTab === 'my_jobs') {
+                $query->whereHas('assignments', fn($q) => $q->where('technician_id', $user->id)->where('status', 'active'));
+            } elseif ($filterTab === 'history') {
+                $query->whereHas('assignments', fn($q) => $q->where('technician_id', $user->id))->whereIn('status', ['resolved', 'closed']);
+            }
+        }
+
+        // Search & Filter
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('ticket_number', 'LIKE', "%{$search}%")
+                  ->orWhere('description', 'LIKE', "%{$search}%")
+                  ->orWhereHas('machine', fn($mq) => $mq->where('name', 'LIKE', "%{$search}%")->orWhere('asset_code', 'LIKE', "%{$search}%"))
+                  ->orWhereHas('reporter', fn($rq) => $rq->where('name', 'LIKE', "%{$search}%"));
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->filled('priority')) {
+            $query->where('priority', $request->priority);
+        }
+
+        if ($request->filled('plant_id')) {
+            $query->whereHas('machine', fn($q) => $q->where('plant_id', $request->plant_id));
+        }
+
+        $tickets = $query->latest()->paginate(15)->withQueryString();
+        $plants = Plant::where('is_active', true)->get();
+
+        return view('tickets.index', compact('tickets', 'plants'));
+    }
+
+    public function create(Request $request)
+    {
+        $user = auth()->user();
+        if ($user->isTechnician()) {
+            abort(403, 'Teknisi tidak memiliki hak akses membuat tiket baru.');
+        }
+
+        $preselectedMachineId = $request->query('machine_id');
+        $machines = Machine::where('status', '!=', 'inactive')->with('plant', 'department')->get();
+        $categories = ProblemCategory::where('is_active', true)->get();
+        $operators = $user->isAdmin() ? User::where('role', 'operator')->where('is_active', true)->get() : collect();
+        $technicians = $user->isAdmin() ? User::where('role', 'technician')->where('is_active', true)->get() : collect();
+
+        return view('tickets.create', compact('machines', 'categories', 'operators', 'technicians', 'preselectedMachineId'));
+    }
+
+    public function store(Request $request)
+    {
+        $user = auth()->user();
+        if ($user->isTechnician()) {
+            abort(403, 'Teknisi tidak memiliki hak akses membuat tiket baru.');
+        }
+
+        $request->validate([
+            'machine_id' => 'required|exists:machines,id',
+            'problem_category_id' => 'required|exists:problem_categories,id',
+            'priority' => 'required|in:low,medium,high,critical',
+            'description' => 'required|string|min:10',
+            'reporter_id' => 'nullable|exists:users,id',
+            'initial_technician_id' => 'nullable|exists:users,id',
+            'damage_photos.*' => 'nullable|image|max:5120', // max 5MB per file
+        ], [
+            'machine_id.required' => 'Pilih mesin yang mengalami gangguan.',
+            'problem_category_id.required' => 'Pilih kategori masalah kerusakan.',
+            'description.min' => 'Deskripsi gangguan minimal 10 karakter.',
+        ]);
+
+        $reporterId = $user->isAdmin() && $request->filled('reporter_id')
+            ? $request->reporter_id
+            : $user->id;
+
+        $ticket = DB::transaction(function () use ($request, $user, $reporterId) {
+            $ticketNumber = Ticket::generateTicketNumber();
+
+            $ticket = Ticket::create([
+                'ticket_number' => $ticketNumber,
+                'created_by' => $user->id,
+                'reporter_id' => $reporterId,
+                'machine_id' => $request->machine_id,
+                'problem_category_id' => $request->problem_category_id,
+                'priority' => $request->priority,
+                'status' => 'open',
+                'description' => $request->description,
+            ]);
+
+            // Status History
+            TicketStatusHistory::create([
+                'ticket_id' => $ticket->id,
+                'changed_by' => $user->id,
+                'from_status' => 'none',
+                'to_status' => 'open',
+                'reason' => 'Tiket baru dibuat',
+                'notes' => $user->isAdmin() ? "Dibuat oleh Admin atas nama pelapor" : "Diajukan langsung oleh Operator",
+            ]);
+
+            // Attach damage photos
+            if ($request->hasFile('damage_photos')) {
+                foreach ($request->file('damage_photos') as $photo) {
+                    $path = $photo->store('tickets/damage', 'public');
+                    TicketAttachment::create([
+                        'ticket_id' => $ticket->id,
+                        'file_type' => 'damage_photo',
+                        'file_path' => $path,
+                        'file_name' => $photo->getClientOriginalName(),
+                        'mime_type' => $photo->getClientMimeType(),
+                        'file_size' => $photo->getSize(),
+                        'uploaded_by' => $user->id,
+                    ]);
+                }
+            }
+
+            // Optional direct assign by Admin
+            if ($user->isAdmin() && $request->filled('initial_technician_id')) {
+                TicketAssignment::create([
+                    'ticket_id' => $ticket->id,
+                    'technician_id' => $request->initial_technician_id,
+                    'assigned_by' => $user->id,
+                    'type' => 'assigned',
+                    'status' => 'active',
+                    'reason' => 'Ditugaskan langsung oleh Admin saat pembuatan tiket',
+                    'assigned_at' => now(),
+                ]);
+            }
+
+            // Audit log
+            AuditLog::log('create_ticket', $ticket, null, $ticket->toArray(), 'Pembuatan tiket trouble baru');
+
+            return $ticket;
+        });
+
+        return redirect()->route('tickets.show', $ticket)->with('success', "Tiket {$ticket->ticket_number} berhasil dibuat!");
+    }
+
+    public function show(Ticket $ticket)
+    {
+        $user = auth()->user();
+
+        // Access check
+        if ($user->isOperator() && $ticket->reporter_id !== $user->id && $ticket->created_by !== $user->id) {
+            abort(403, 'Anda tidak berhak melihat tiket milik pengguna lain.');
+        }
+
+        $ticket->load([
+            'machine.plant',
+            'machine.department',
+            'reporter',
+            'creator',
+            'problemCategory',
+            'assignments.technician',
+            'activeAssignment.technician',
+            'statusHistories.user',
+            'repairReport.technician',
+            'damageAttachments',
+            'repairAttachments',
+            'feedback.user',
+        ]);
+
+        $availableTechnicians = $user->isAdmin() ? User::where('role', 'technician')->where('is_active', true)->get() : collect();
+
+        return view('tickets.show', compact('ticket', 'availableTechnicians'));
+    }
+
+    /**
+     * Atomic claim by Technician to prevent race condition / double-claiming.
+     */
+    public function claim(Ticket $ticket)
+    {
+        $user = auth()->user();
+        if (! $user->isTechnician()) {
+            abort(403, 'Hanya teknisi yang dapat mengklaim tiket.');
+        }
+
+        try {
+            DB::transaction(function () use ($ticket, $user) {
+                // Pessimistic lock on ticket row
+                $lockedTicket = Ticket::where('id', $ticket->id)->lockForUpdate()->first();
+
+                if ($lockedTicket->status !== 'open') {
+                    throw new \Exception('Tiket ini sudah tidak berstatus Open atau telah diklaim oleh teknisi lain.');
+                }
+
+                $lockedTicket->update([
+                    'status' => 'in_progress',
+                    'claimed_at' => now(),
+                ]);
+
+                // Create assignment
+                TicketAssignment::create([
+                    'ticket_id' => $lockedTicket->id,
+                    'technician_id' => $user->id,
+                    'assigned_by' => $user->id,
+                    'type' => 'claimed',
+                    'status' => 'active',
+                    'reason' => 'Klaim mandiri dari antrean pekerjaan terbuka',
+                    'assigned_at' => now(),
+                    'accepted_at' => now(),
+                ]);
+
+                // History
+                TicketStatusHistory::create([
+                    'ticket_id' => $lockedTicket->id,
+                    'changed_by' => $user->id,
+                    'from_status' => 'open',
+                    'to_status' => 'in_progress',
+                    'reason' => "Diklaim oleh teknisi {$user->name}",
+                ]);
+
+                AuditLog::log('claim_ticket', $lockedTicket, ['status' => 'open'], ['status' => 'in_progress', 'technician_id' => $user->id], "Klaim tiket oleh teknisi {$user->name}");
+            });
+
+            return redirect()->route('tickets.show', $ticket)->with('success', 'Tiket berhasil Anda klaim! Status sekarang Dalam Pengerjaan (In Progress).');
+        } catch (\Exception $e) {
+            return redirect()->route('tickets.show', $ticket)->with('error', $e->getMessage());
+        }
+    }
+
+    /**
+     * Update status to Pending (e.g. Pending Sparepart) or resume back to In Progress.
+     */
+    public function updateStatus(Request $request, Ticket $ticket)
+    {
+        $user = auth()->user();
+        if (! $user->isTechnician() && ! $user->isAdmin()) {
+            abort(403);
+        }
+
+        $request->validate([
+            'status' => 'required|in:in_progress,pending',
+            'pending_reason' => 'required_if:status,pending|nullable|string',
+            'pending_notes' => 'required_if:status,pending|nullable|string',
+        ]);
+
+        $fromStatus = $ticket->status;
+        $toStatus = $request->status;
+
+        DB::transaction(function () use ($ticket, $user, $request, $fromStatus, $toStatus) {
+            $ticket->update([
+                'status' => $toStatus,
+                'pending_reason' => $toStatus === 'pending' ? $request->pending_reason : null,
+                'pending_notes' => $toStatus === 'pending' ? $request->pending_notes : null,
+            ]);
+
+            TicketStatusHistory::create([
+                'ticket_id' => $ticket->id,
+                'changed_by' => $user->id,
+                'from_status' => $fromStatus,
+                'to_status' => $toStatus,
+                'reason' => $toStatus === 'pending' ? $request->pending_reason : 'Pekerjaan dilanjutkan kembali (In Progress)',
+                'notes' => $request->pending_notes,
+            ]);
+
+            AuditLog::log('update_status', $ticket, ['status' => $fromStatus], ['status' => $toStatus], $request->pending_notes);
+        });
+
+        return redirect()->route('tickets.show', $ticket)->with('success', "Status tiket berhasil diperbarui menjadi " . strtoupper(str_replace('_', ' ', $toStatus)) . ".");
+    }
+
+    /**
+     * Technician submits repair report & sets status to Resolved.
+     */
+    public function submitRepairReport(Request $request, Ticket $ticket)
+    {
+        $user = auth()->user();
+        if (! $user->isTechnician() && ! $user->isAdmin()) {
+            abort(403);
+        }
+
+        $request->validate([
+            'findings_analysis' => 'required|string|min:10',
+            'action_taken' => 'required|string|min:10',
+            'additional_notes' => 'nullable|string',
+            'spareparts' => 'nullable|array',
+            'spareparts.*.name' => 'nullable|string',
+            'spareparts.*.qty' => 'nullable|numeric',
+            'spareparts.*.unit' => 'nullable|string',
+            'repair_photos.*' => 'nullable|image|max:5120',
+        ], [
+            'findings_analysis.required' => 'Isi analisis / temuan akar masalah kerusakan.',
+            'action_taken.required' => 'Isi tindakan perbaikan yang telah dilakukan.',
+        ]);
+
+        // Filter valid spareparts
+        $sparepartsUsed = [];
+        if ($request->has('spareparts')) {
+            foreach ($request->spareparts as $item) {
+                if (! empty($item['name'])) {
+                    $sparepartsUsed[] = [
+                        'name' => $item['name'],
+                        'qty' => $item['qty'] ?? 1,
+                        'unit' => $item['unit'] ?? 'pcs',
+                    ];
+                }
+            }
+        }
+
+        DB::transaction(function () use ($ticket, $user, $request, $sparepartsUsed) {
+            $report = RepairReport::updateOrCreate(
+                ['ticket_id' => $ticket->id],
+                [
+                    'technician_id' => $user->id,
+                    'findings_analysis' => $request->findings_analysis,
+                    'action_taken' => $request->action_taken,
+                    'spareparts_used' => $sparepartsUsed,
+                    'additional_notes' => $request->additional_notes,
+                    'finished_at' => now(),
+                ]
+            );
+
+            // Upload repair proof photos
+            if ($request->hasFile('repair_photos')) {
+                foreach ($request->file('repair_photos') as $photo) {
+                    $path = $photo->store('tickets/repair', 'public');
+                    TicketAttachment::create([
+                        'ticket_id' => $ticket->id,
+                        'repair_report_id' => $report->id,
+                        'file_type' => 'repair_photo',
+                        'file_path' => $path,
+                        'file_name' => $photo->getClientOriginalName(),
+                        'mime_type' => $photo->getClientMimeType(),
+                        'file_size' => $photo->getSize(),
+                        'uploaded_by' => $user->id,
+                    ]);
+                }
+            }
+
+            $fromStatus = $ticket->status;
+            $ticket->update([
+                'status' => 'resolved',
+                'resolved_at' => now(),
+            ]);
+
+            TicketStatusHistory::create([
+                'ticket_id' => $ticket->id,
+                'changed_by' => $user->id,
+                'from_status' => $fromStatus,
+                'to_status' => 'resolved',
+                'reason' => 'Laporan perbaikan diserahkan oleh teknisi. Menunggu konfirmasi user.',
+                'notes' => $request->action_taken,
+            ]);
+
+            AuditLog::log('submit_repair_report', $ticket, ['status' => $fromStatus], ['status' => 'resolved'], 'Laporan perbaikan selesai diserahkan');
+        });
+
+        return redirect()->route('tickets.show', $ticket)->with('success', 'Laporan perbaikan berhasil disimpan! Tiket kini berstatus Resolved dan siap ditinjau oleh Pelapor.');
+    }
+
+    /**
+     * Operator confirms resolution & closes ticket with rating (1-5) and feedback.
+     */
+    public function confirmClosed(Request $request, Ticket $ticket)
+    {
+        $user = auth()->user();
+        if ($ticket->reporter_id !== $user->id && ! $user->isAdmin()) {
+            abort(403, 'Hanya pelapor tiket atau Admin yang dapat mengonfirmasi penutupan tiket.');
+        }
+
+        $request->validate([
+            'rating' => 'required|integer|min:1|max:5',
+            'notes' => 'nullable|string',
+        ], [
+            'rating.required' => 'Berikan penilaian rating kepuasan (bintang 1–5).',
+        ]);
+
+        DB::transaction(function () use ($ticket, $user, $request) {
+            TicketFeedback::create([
+                'ticket_id' => $ticket->id,
+                'user_id' => $user->id,
+                'rating' => $request->rating,
+                'notes' => $request->notes,
+                'is_accepted' => true,
+                'confirmed_at' => now(),
+            ]);
+
+            $fromStatus = $ticket->status;
+            $ticket->update([
+                'status' => 'closed',
+                'closed_at' => now(),
+            ]);
+
+            TicketStatusHistory::create([
+                'ticket_id' => $ticket->id,
+                'changed_by' => $user->id,
+                'from_status' => $fromStatus,
+                'to_status' => 'closed',
+                'reason' => 'Hasil perbaikan diterima oleh pelapor dengan rating ' . $request->rating . ' bintang.',
+                'notes' => $request->notes,
+            ]);
+
+            AuditLog::log('close_ticket', $ticket, ['status' => $fromStatus], ['status' => 'closed'], 'Konfirmasi penutupan tiket oleh pelapor');
+        });
+
+        return redirect()->route('tickets.show', $ticket)->with('success', 'Terima kasih! Tiket telah resmi Closed dan feedback Anda telah tersimpan.');
+    }
+
+    /**
+     * Operator rejects resolution (requests follow up).
+     */
+    public function rejectResolution(Request $request, Ticket $ticket)
+    {
+        $user = auth()->user();
+        if ($ticket->reporter_id !== $user->id && ! $user->isAdmin()) {
+            abort(403, 'Hanya pelapor tiket atau Admin yang dapat mengirim feedback penolakan.');
+        }
+
+        $request->validate([
+            'notes' => 'required|string|min:5',
+        ], [
+            'notes.required' => 'Wajib menyertakan alasan penolakan atau kendala yang masih terjadi.',
+        ]);
+
+        DB::transaction(function () use ($ticket, $user, $request) {
+            TicketFeedback::create([
+                'ticket_id' => $ticket->id,
+                'user_id' => $user->id,
+                'rating' => null,
+                'notes' => $request->notes,
+                'is_accepted' => false,
+                'confirmed_at' => now(),
+            ]);
+
+            $fromStatus = $ticket->status;
+            $ticket->update([
+                'status' => 'in_progress',
+                'resolved_at' => null,
+            ]);
+
+            TicketStatusHistory::create([
+                'ticket_id' => $ticket->id,
+                'changed_by' => $user->id,
+                'from_status' => $fromStatus,
+                'to_status' => 'in_progress',
+                'reason' => 'Hasil perbaikan belum diterima oleh Pelapor. Membutuhkan tindak lanjut.',
+                'notes' => $request->notes,
+            ]);
+
+            AuditLog::log('reject_resolution', $ticket, ['status' => $fromStatus], ['status' => 'in_progress'], $request->notes);
+        });
+
+        return redirect()->route('tickets.show', $ticket)->with('warning', 'Catatan penolakan telah dikirim. Tiket dikembalikan ke status Dalam Pengerjaan (In Progress).');
+    }
+
+    /**
+     * Admin Intervention: Change priority or Reassign/Assign technician.
+     */
+    public function intervene(Request $request, Ticket $ticket)
+    {
+        $user = auth()->user();
+        if (! $user->isAdmin()) {
+            abort(403, 'Hanya Administrator yang memiliki wewenang intervensi.');
+        }
+
+        $request->validate([
+            'action_type' => 'required|in:change_priority,reassign_technician',
+            'reason' => 'required|string|min:5',
+            'new_priority' => 'required_if:action_type,change_priority|in:low,medium,high,critical',
+            'new_technician_id' => 'required_if:action_type,reassign_technician|exists:users,id',
+        ], [
+            'reason.required' => 'Alasan intervensi administratif wajib diisi untuk keperluan Audit Trail.',
+        ]);
+
+        DB::transaction(function () use ($ticket, $user, $request) {
+            if ($request->action_type === 'change_priority') {
+                $oldPriority = $ticket->priority;
+                $newPriority = $request->new_priority;
+
+                $ticket->update(['priority' => $newPriority]);
+
+                AuditLog::log('intervention_change_priority', $ticket, ['priority' => $oldPriority], ['priority' => $newPriority], $request->reason);
+
+                TicketStatusHistory::create([
+                    'ticket_id' => $ticket->id,
+                    'changed_by' => $user->id,
+                    'from_status' => $ticket->status,
+                    'to_status' => $ticket->status,
+                    'reason' => "Prioritas diubah dari {$oldPriority} ke {$newPriority} oleh Admin",
+                    'notes' => $request->reason,
+                ]);
+            } elseif ($request->action_type === 'reassign_technician') {
+                $newTech = User::findOrFail($request->new_technician_id);
+                $oldTechId = $ticket->activeAssignment?->technician_id;
+
+                // Deactivate previous assignment
+                if ($ticket->activeAssignment) {
+                    $ticket->activeAssignment->update([
+                        'status' => 'reassigned',
+                        'released_at' => now(),
+                    ]);
+                }
+
+                // Create new assignment
+                TicketAssignment::create([
+                    'ticket_id' => $ticket->id,
+                    'technician_id' => $newTech->id,
+                    'assigned_by' => $user->id,
+                    'type' => 'reassigned',
+                    'status' => 'active',
+                    'reason' => $request->reason,
+                    'assigned_at' => now(),
+                ]);
+
+                AuditLog::log('intervention_reassign', $ticket, ['technician_id' => $oldTechId], ['technician_id' => $newTech->id], $request->reason);
+
+                TicketStatusHistory::create([
+                    'ticket_id' => $ticket->id,
+                    'changed_by' => $user->id,
+                    'from_status' => $ticket->status,
+                    'to_status' => $ticket->status,
+                    'reason' => "Penugasan teknisi dialihkan ke {$newTech->name} oleh Admin",
+                    'notes' => $request->reason,
+                ]);
+            }
+        });
+
+        return redirect()->route('tickets.show', $ticket)->with('success', 'Intervensi berhasil dieksekusi dan tercatat di Audit Log.');
+    }
+}
