@@ -32,10 +32,22 @@ class MachineController extends Controller
             $query->where('status', $request->status);
         }
 
-        $machines = $query->paginate(15)->withQueryString();
+        $machines = $query->paginate(10)->withQueryString();
         $plants = Plant::where('is_active', true)->get();
 
-        return view('machines.index', compact('machines', 'plants'));
+        // Data Teknisi & Staff for the lower table
+        $userQuery = \App\Models\User::with(['plant', 'department']);
+        if ($request->filled('search_user')) {
+            $su = $request->search_user;
+            $userQuery->where(function ($q) use ($su) {
+                $q->where('name', 'LIKE', "%{$su}%")
+                  ->orWhere('nik', 'LIKE', "%{$su}%")
+                  ->orWhere('username', 'LIKE', "%{$su}%");
+            });
+        }
+        $technicians = $userQuery->whereIn('role', ['technician', 'operator'])->take(10)->get();
+
+        return view('machines.index', compact('machines', 'plants', 'technicians'));
     }
 
     public function create()

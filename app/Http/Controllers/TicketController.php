@@ -82,11 +82,21 @@ class TicketController extends Controller
             $query->whereHas('machine', fn($q) => $q->where('plant_id', $request->plant_id));
         }
 
+        if ($request->filled('date')) {
+            $query->whereDate('created_at', $request->date);
+        }
+
         $tickets = $query->latest()->paginate(15)->withQueryString();
         $plants = Plant::where('is_active', true)->get();
         $activeTab = $request->query('tab', 'all');
 
-        return view('tickets.index', compact('tickets', 'plants', 'stats', 'activeTab'));
+        // Recent technician claim/update responses for the live bottom section
+        $claimActivities = \App\Models\TicketAssignment::with(['technician', 'ticket.machine.plant'])
+            ->latest()
+            ->take(3)
+            ->get();
+
+        return view('tickets.index', compact('tickets', 'plants', 'stats', 'activeTab', 'claimActivities'));
     }
 
     public function manage(Request $request)

@@ -315,4 +315,25 @@ class TroubleTicketWorkflowTest extends TestCase
         $csvResponse = $this->actingAs($this->admin)->get(route('reports.export-csv'));
         $csvResponse->assertOk();
     }
+
+    public function test_admin_can_view_monitoring_tiket_page(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('tickets.index'));
+        $response->assertOk();
+        $response->assertViewHas(['tickets', 'plants', 'stats', 'claimActivities']);
+        $response->assertSee('Monitoring Tiket');
+        $response->assertSee('Pencarian Tiket');
+        $response->assertSee('Daftar Seluruh Tiket');
+        $response->assertSee('Respons Klaim Teknisi');
+    }
+
+    public function test_admin_can_view_data_master_page(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('machines.index'));
+        $response->assertOk();
+        $response->assertViewHas(['machines', 'plants', 'technicians']);
+        $response->assertSee('Manajemen Data Master');
+        $response->assertSee('Data Mesin');
+        $response->assertSee('Data Teknisi');
+    }
 }

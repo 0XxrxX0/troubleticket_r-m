@@ -1,131 +1,134 @@
-<x-app-layout>
-    <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+<x-admin-layout title="Manajemen Data Master">
+    <div class="p-6 space-y-6">
+
+        {{-- ============================================================ --}}
+        {{-- PAGE HEADER & ACTION BUTTON --}}
+        {{-- ============================================================ --}}
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div>
-                <h1 class="text-2xl font-bold text-gray-900">Manajemen Data Mesin & Aset</h1>
-                <p class="text-xs text-gray-500 mt-1">SIMWT PT Mada Wikri Tunggal &bull; Master aset mesin pabrik, status operasional, dan QR Code</p>
+                <h1 class="text-xl font-black text-gray-900 tracking-tight">Manajemen Data Master</h1>
+                <p class="text-xs text-gray-500 mt-0.5">Kelola aset mesin, status operasional, akun operator, dan teknisi R&M.</p>
             </div>
-            @if(Auth::user()->isAdmin())
-                <div class="mt-4 sm:mt-0">
-                    <a href="{{ route('machines.create') }}" class="inline-flex items-center px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold rounded-lg shadow-sm transition">
-                        <svg class="w-4 h-4 me-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-                        + Tambah Mesin Baru
-                    </a>
-                </div>
-            @endif
-        </div>
-    </x-slot>
+            <div class="flex items-center space-x-3 shrink-0">
+                <span class="inline-flex items-center text-[11px] font-bold text-gray-600">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 mr-2 animate-pulse"></span>
+                    LIVE SYNC
+                </span>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-
-        <!-- Search & Filter -->
-        <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-xs">
-            <form method="GET" action="{{ route('machines.index') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <div class="sm:col-span-2">
-                    <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Cari Nama / Kode Aset / Line</label>
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Ketik kata kunci pencarian..." class="w-full text-xs rounded-lg border-gray-300">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Plant Lokasi</label>
-                    <select name="plant_id" class="w-full text-xs rounded-lg border-gray-300">
-                        <option value="">-- Semua Plant --</option>
-                        @foreach ($plants as $plant)
-                            <option value="{{ $plant->id }}" {{ request('plant_id') == $plant->id ? 'selected' : '' }}>{{ $plant->code }} - {{ $plant->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-gray-500 uppercase mb-1">Status Mesin</label>
-                    <select name="status" class="w-full text-xs rounded-lg border-gray-300">
-                        <option value="">-- Semua Status --</option>
-                        <option value="operational" {{ request('status') === 'operational' ? 'selected' : '' }}>Operational</option>
-                        <option value="under_maintenance" {{ request('status') === 'under_maintenance' ? 'selected' : '' }}>Under Maintenance</option>
-                        <option value="breakdown" {{ request('status') === 'breakdown' ? 'selected' : '' }}>Breakdown</option>
-                        <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Inactive (Nonaktif)</option>
-                    </select>
-                </div>
-
-                <div class="sm:col-span-4 flex justify-end space-x-2 pt-2 border-t border-gray-100">
-                    <a href="{{ route('machines.index') }}" class="px-3 py-1.5 text-xs text-gray-500">Reset</a>
-                    <button type="submit" class="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg shadow-xs">
-                        Filter Mesin
+                <div x-data="{ open: false }" class="relative">
+                    <button @click="open = !open" type="button"
+                            class="inline-flex items-center px-4 py-2 bg-[#00873e] hover:bg-[#007335] text-white text-xs font-bold rounded-lg shadow-sm transition">
+                        <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                        + Tambah Data
+                        <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                     </button>
+
+                    <div x-show="open" @click.away="open = false" x-cloak
+                         class="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-gray-100 py-1.5 z-50 text-xs">
+                        <a href="{{ route('machines.create') }}" class="flex items-center px-4 py-2 text-gray-700 hover:bg-emerald-50 hover:text-emerald-700 font-medium">
+                            + Tambah Mesin Baru
+                        </a>
+                        <a href="{{ route('users.create') }}" class="flex items-center px-4 py-2 text-gray-700 hover:bg-emerald-50 hover:text-emerald-700 font-medium">
+                            + Tambah Pengguna / Teknisi
+                        </a>
+                    </div>
                 </div>
-            </form>
+            </div>
         </div>
 
-        <!-- Table List -->
-        <div class="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm text-gray-600">
-                    <thead class="bg-gray-50 text-gray-700 font-semibold border-b border-gray-200 text-xs uppercase">
-                        <tr>
-                            <th class="px-6 py-3">Kode Aset</th>
-                            <th class="px-6 py-3">Nama Mesin</th>
-                            <th class="px-6 py-3">Plant & Lokasi Lini</th>
-                            <th class="px-6 py-3">Status</th>
-                            <th class="px-6 py-3">Trouble Aktif</th>
-                            <th class="px-6 py-3 text-right">Label QR</th>
-                            @if(Auth::user()->isAdmin())
-                                <th class="px-6 py-3 text-right">Aksi</th>
-                            @endif
+        {{-- ============================================================ --}}
+        {{-- TAB SWITCHER NAVIGATION --}}
+        {{-- ============================================================ --}}
+        <div class="bg-white rounded-xl border border-gray-200/80 p-1 flex items-center space-x-1 max-w-lg shadow-xs">
+            <a href="{{ route('machines.index') }}"
+               class="flex-1 text-center py-2 px-4 rounded-lg text-xs font-bold bg-[#eaf4ed] text-emerald-800 shadow-xs transition">
+                Data Mesin
+            </a>
+            <a href="{{ route('users.index') }}"
+               class="flex-1 text-center py-2 px-4 rounded-lg text-xs font-semibold text-gray-500 hover:text-gray-900 transition">
+                Data Pengguna
+            </a>
+            <a href="{{ route('users.index', ['role' => 'technician']) }}"
+               class="flex-1 text-center py-2 px-4 rounded-lg text-xs font-semibold text-gray-500 hover:text-gray-900 transition">
+                Data Teknisi R&M
+            </a>
+        </div>
+
+        {{-- ============================================================ --}}
+        {{-- PANEL 1: DATA MESIN --}}
+        {{-- ============================================================ --}}
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-xs p-5 space-y-4">
+            {{-- Panel Header --}}
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-bold text-gray-900">Data Mesin</h2>
+                    <p class="text-[11px] text-gray-400 mt-0.5">Daftar aset dan status kesiapan operasional</p>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <a href="{{ route('machines.create') }}"
+                       class="inline-flex items-center px-3.5 py-1.5 bg-[#00873e] hover:bg-[#007335] text-white text-xs font-bold rounded-lg shadow-xs transition">
+                        <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                        + Tambah Mesin
+                    </a>
+
+                    <form method="GET" action="{{ route('machines.index') }}" class="relative">
+                        <svg class="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        <input type="text" name="search" value="{{ request('search') }}"
+                               placeholder="Cari ID / nama mesin..."
+                               class="pl-8 pr-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 w-56 bg-white placeholder-gray-400">
+                    </form>
+                </div>
+            </div>
+
+            {{-- Table Data Mesin --}}
+            <div class="overflow-x-auto rounded-xl border border-gray-100">
+                <table class="w-full text-left">
+                    <thead class="bg-[#eef6f0] border-b border-gray-100">
+                        <tr class="text-[11px] font-bold text-gray-800">
+                            <th class="px-5 py-3">ID Mesin</th>
+                            <th class="px-5 py-3">Nama Mesin</th>
+                            <th class="px-5 py-3">Plant</th>
+                            <th class="px-5 py-3">Lokasi</th>
+                            <th class="px-5 py-3 text-center">Status Operasional</th>
+                            <th class="px-5 py-3 text-center">QR Code</th>
+                            <th class="px-5 py-3 text-center">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100">
+                    <tbody class="divide-y divide-gray-50 text-xs">
                         @forelse ($machines as $mc)
-                            <tr class="hover:bg-gray-50/80 transition">
-                                <td class="px-6 py-4 font-bold text-gray-900">{{ $mc->asset_code }}</td>
-                                <td class="px-6 py-4 font-semibold text-gray-900">
-                                    {{ $mc->name }}
-                                    <div class="text-[11px] text-gray-400 font-normal">{{ $mc->category ?? 'General Equipment' }}</div>
-                                </td>
-                                <td class="px-6 py-4 text-xs">
-                                    <div class="font-medium text-gray-800">{{ $mc->plant->name }}</div>
-                                    <div class="text-gray-500">{{ $mc->line_area ?? '-' }} &bull; {{ $mc->specific_location ?? '-' }}</div>
-                                </td>
-                                <td class="px-6 py-4">
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold
-                                        @if($mc->status === 'operational') bg-emerald-100 text-emerald-800
-                                        @elseif($mc->status === 'under_maintenance') bg-amber-100 text-amber-800
-                                        @elseif($mc->status === 'breakdown') bg-red-100 text-red-800
-                                        @else bg-gray-100 text-gray-600 @endif">
-                                        {{ strtoupper(str_replace('_', ' ', $mc->status)) }}
-                                    </span>
-                                </td>
-                                <td class="px-6 py-4 text-xs">
-                                    @if ($mc->active_tickets_count > 0)
-                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-red-100 text-red-800">
-                                            {{ $mc->active_tickets_count }} Tiket Aktif
+                            <tr class="hover:bg-gray-50/60 transition">
+                                <td class="px-5 py-3.5 font-bold text-gray-900 whitespace-nowrap">{{ $mc->asset_code }}</td>
+                                <td class="px-5 py-3.5 font-medium text-gray-900">{{ $mc->name }}</td>
+                                <td class="px-5 py-3.5 text-gray-600">{{ $mc->plant->name ?? 'Plant 2 Bandung' }}</td>
+                                <td class="px-5 py-3.5 text-gray-600">{{ $mc->line_area ?? ($mc->specific_location ?? 'Produksi 1') }}</td>
+                                <td class="px-5 py-3.5 text-center">
+                                    @if($mc->status === 'operational')
+                                        <span class="inline-flex items-center px-4 py-1 rounded-full text-[10px] font-bold bg-[#daf0e1] text-emerald-800 uppercase">
+                                            AKTIF
                                         </span>
                                     @else
-                                        <span class="text-emerald-700 font-medium">Normal (0)</span>
+                                        <span class="inline-flex items-center px-4 py-1 rounded-full text-[10px] font-bold bg-[#e9ecef] text-gray-600 uppercase">
+                                            NONAKTIF
+                                        </span>
                                     @endif
                                 </td>
-                                <td class="px-6 py-4 text-right">
-                                    <a href="{{ route('machines.print-qr', $mc) }}" target="_blank" class="inline-flex items-center px-2.5 py-1.5 bg-gray-100 hover:bg-emerald-50 hover:text-emerald-700 text-gray-700 text-xs font-semibold rounded-lg transition">
-                                        <svg class="w-3.5 h-3.5 me-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
+                                <td class="px-5 py-3.5 text-center">
+                                    <a href="{{ route('machines.print-qr', $mc) }}" target="_blank"
+                                       class="inline-flex items-center justify-center px-4 py-1 bg-[#eaf4ed] hover:bg-[#d8ecdc] text-emerald-800 text-xs font-semibold rounded-lg transition">
                                         Cetak QR
                                     </a>
                                 </td>
-                                @if(Auth::user()->isAdmin())
-                                    <td class="px-6 py-4 text-right whitespace-nowrap space-x-1">
-                                        <a href="{{ route('machines.edit', $mc) }}" class="text-xs text-blue-600 hover:underline">Edit</a>
-                                        <span class="text-gray-300">|</span>
-                                        <form method="POST" action="{{ route('machines.toggle-status', $mc) }}" class="inline">
-                                            @csrf
-                                            <button type="submit" class="text-xs {{ $mc->status === 'inactive' ? 'text-emerald-600' : 'text-gray-500' }} hover:underline">
-                                                {{ $mc->status === 'inactive' ? 'Aktifkan' : 'Nonaktifkan' }}
-                                            </button>
-                                        </form>
-                                    </td>
-                                @endif
+                                <td class="px-5 py-3.5 text-center">
+                                    <a href="{{ route('machines.edit', $mc) }}"
+                                       class="inline-flex items-center justify-center px-4 py-1 bg-[#eaf4ed] hover:bg-[#d8ecdc] text-emerald-800 text-xs font-semibold rounded-lg transition">
+                                        Edit
+                                    </a>
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-6 py-12 text-center text-gray-400">
-                                    Belum ada data mesin yang tersimpan.
+                                <td colspan="7" class="px-5 py-8 text-center text-xs text-gray-400 italic">
+                                    Tidak ada data mesin yang sesuai.
                                 </td>
                             </tr>
                         @endforelse
@@ -133,10 +136,92 @@
                 </table>
             </div>
 
-            <div class="px-6 py-4 border-t border-gray-100">
-                {{ $machines->links() }}
+            {{-- Footer Pagination --}}
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-1">
+                <span class="text-[11px] text-gray-400">
+                    Menampilkan {{ $machines->firstItem() ?? 0 }} dari {{ $machines->total() }} mesin terdaftar
+                </span>
+                <div>
+                    {{ $machines->links() }}
+                </div>
+            </div>
+        </div>
+
+        {{-- ============================================================ --}}
+        {{-- PANEL 2: DATA TEKNISI R&M --}}
+        {{-- ============================================================ --}}
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-xs p-5 space-y-4">
+            {{-- Panel Header --}}
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-bold text-gray-900">Data Teknisi R&M</h2>
+                    <p class="text-[11px] text-gray-400 mt-0.5">Kelola akun pelapor, operator, dan teknisi pemeliharaan</p>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <a href="{{ route('users.create') }}"
+                       class="inline-flex items-center px-3.5 py-1.5 bg-[#00873e] hover:bg-[#007335] text-white text-xs font-bold rounded-lg shadow-xs transition">
+                        <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                        + Tambah Pengguna
+                    </a>
+
+                    <form method="GET" action="{{ route('machines.index') }}" class="relative">
+                        <svg class="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        <input type="text" name="search_user" value="{{ request('search_user') }}"
+                               placeholder="Cari nama / NIK..."
+                               class="pl-8 pr-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 w-52 bg-white placeholder-gray-400">
+                    </form>
+                </div>
+            </div>
+
+            {{-- Table Data Teknisi --}}
+            <div class="overflow-x-auto rounded-xl border border-gray-100">
+                <table class="w-full text-left">
+                    <thead class="bg-[#eef6f0] border-b border-gray-100">
+                        <tr class="text-[11px] font-bold text-gray-800">
+                            <th class="px-5 py-3">Nama Pengguna</th>
+                            <th class="px-5 py-3">NIK / ID</th>
+                            <th class="px-5 py-3">Departemen</th>
+                            <th class="px-5 py-3">Plant</th>
+                            <th class="px-5 py-3 text-center">Status Akun</th>
+                            <th class="px-5 py-3 text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-50 text-xs">
+                        @forelse ($technicians as $tech)
+                            <tr class="hover:bg-gray-50/60 transition">
+                                <td class="px-5 py-3.5 font-bold text-gray-800">{{ $tech->name }}</td>
+                                <td class="px-5 py-3.5 text-gray-500 font-mono text-[11px]">{{ $tech->nik ?? ($tech->username ? '@' . $tech->username : '-') }}</td>
+                                <td class="px-5 py-3.5 text-gray-600">{{ $tech->department?->name ?? 'Maintenance' }}</td>
+                                <td class="px-5 py-3.5 text-gray-600">{{ $tech->plant?->name ?? 'Plant 2 Bandung' }}</td>
+                                <td class="px-5 py-3.5 text-center">
+                                    @if($tech->is_active)
+                                        <span class="inline-flex items-center px-4 py-1 rounded-full text-[10px] font-bold bg-[#daf0e1] text-emerald-800 uppercase">
+                                            AKTIF
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center px-4 py-1 rounded-full text-[10px] font-bold bg-[#e9ecef] text-gray-600 uppercase">
+                                            NONAKTIF
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="px-5 py-3.5 text-center">
+                                    <a href="{{ route('users.edit', $tech) }}"
+                                       class="inline-flex items-center justify-center px-4 py-1 bg-[#eaf4ed] hover:bg-[#d8ecdc] text-emerald-800 text-xs font-semibold rounded-lg transition">
+                                        Kelola
+                                    </a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="px-5 py-8 text-center text-xs text-gray-400 italic">
+                                    Tidak ada data pengguna / teknisi yang sesuai.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
         </div>
 
     </div>
-</x-app-layout>
+</x-admin-layout>
