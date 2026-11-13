@@ -279,4 +279,24 @@ class TroubleTicketWorkflowTest extends TestCase
             'action' => 'intervention_internal_note',
         ]);
     }
+
+    public function test_admin_can_view_users_management_page_and_filter(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('users.index'));
+        $response->assertOk();
+        $response->assertViewHas(['users', 'technicians', 'operators', 'stats', 'plants']);
+        $response->assertSee('Pengguna');
+        $response->assertSee('Akun Teknisi');
+        $response->assertSee('Akun User / Operator');
+
+        // Test filter by role technician
+        $techResponse = $this->actingAs($this->admin)->get(route('users.index', ['role' => 'technician']));
+        $techResponse->assertOk();
+        $techResponse->assertSee($this->technician1->name);
+
+        // Test filter by role operator
+        $opResponse = $this->actingAs($this->admin)->get(route('users.index', ['role' => 'operator']));
+        $opResponse->assertOk();
+        $opResponse->assertSee($this->operator->name);
+    }
 }

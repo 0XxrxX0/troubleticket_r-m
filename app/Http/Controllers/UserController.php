@@ -22,6 +22,18 @@ class UserController extends Controller
             $query->where('role', $request->role);
         }
 
+        if ($request->filled('plant_id')) {
+            $query->where('plant_id', $request->plant_id);
+        }
+
+        if ($request->filled('status')) {
+            if ($request->status === 'active') {
+                $query->where('is_active', true);
+            } elseif ($request->status === 'inactive') {
+                $query->where('is_active', false);
+            }
+        }
+
         if ($request->filled('search')) {
             $s = $request->search;
             $query->where(function ($q) use ($s) {
@@ -32,9 +44,27 @@ class UserController extends Controller
             });
         }
 
-        $users = $query->paginate(15)->withQueryString();
+        $allFilteredUsers = (clone $query)->latest()->get();
+        $technicians = $allFilteredUsers->where('role', 'technician');
+        $operators = $allFilteredUsers->where('role', 'operator');
+        $admins = $allFilteredUsers->where('role', 'admin');
 
-        return view('users.index', compact('users'));
+        $users = $query->paginate(15)->withQueryString();
+        $plants = Plant::where('is_active', true)->get();
+
+        $stats = [
+            'total' => User::count(),
+            'admin' => User::where('role', 'admin')->count(),
+            'technician' => User::where('role', 'technician')->count(),
+            'technicians_total' => User::where('role', 'technician')->count(),
+            'technicians_active' => User::where('role', 'technician')->where('is_active', true)->count(),
+            'technicians_inactive' => User::where('role', 'technician')->where('is_active', false)->count(),
+            'operator' => User::where('role', 'operator')->count(),
+            'operators' => User::where('role', 'operator')->count(),
+            'inactive' => User::where('is_active', false)->count(),
+        ];
+
+        return view('users.index', compact('users', 'technicians', 'operators', 'admins', 'stats', 'plants'));
     }
 
     public function create()
