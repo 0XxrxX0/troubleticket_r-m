@@ -393,27 +393,33 @@
 <script>
 function ticketForm() {
     // Build a lookup from machine select options
-    const machineOptions = @json($machines->map(fn($m) => [
-        'id'       => $m->id,
-        'label'    => $m->asset_code . ' - ' . $m->name,
-        'category' => $m->category ?? 'Mechanical',
-        'plant'    => $m->plant?->name ?? '',
-        'line'     => $m->line_area ?? '',
-        'location' => $m->specific_location ?? '',
-        'status'   => $m->status,
-    ]));
+    const machineOptions = {!! json_encode($machines->map(function($m) {
+        return [
+            'id'       => $m->id,
+            'label'    => $m->asset_code . ' - ' . $m->name,
+            'category' => $m->category ?? 'Mechanical',
+            'plant'    => $m->plant?->name ?? '',
+            'line'     => $m->line_area ?? '',
+            'location' => $m->specific_location ?? '',
+            'status'   => $m->status,
+        ];
+    })) !!};
 
-    const techOptions = @json($technicians->map(fn($t) => [
-        'id'    => $t->id,
-        'name'  => $t->name,
-        'dept'  => $t->department?->name ?? 'Maintenance',
-        'plant' => $t->plant?->name ?? 'Plant',
-    ]));
+    const techOptions = {!! json_encode($technicians->map(function($t) {
+        return [
+            'id'    => $t->id,
+            'name'  => $t->name,
+            'dept'  => optional($t->department)->name ?? 'Maintenance',
+            'plant' => optional($t->plant)->name ?? 'Plant',
+        ];
+    })) !!};
 
-    const reporterOptions = @json($operators->map(fn($o) => [
-        'id'   => $o->id,
-        'name' => $o->name,
-    ]));
+    const reporterOptions = {!! json_encode($operators->map(function($o) {
+        return [
+            'id'   => $o->id,
+            'name' => $o->name,
+        ];
+    })) !!};
 
     return {
         machineId: '{{ old('machine_id', $preselectedMachineId) }}',
