@@ -369,7 +369,6 @@
                 <div class="flex flex-col gap-2">
                     <button type="submit" form="ticketForm"
                             class="w-full inline-flex items-center justify-center px-6 py-3 bg-[#00873e] hover:bg-[#007335] text-white text-sm font-black rounded-xl shadow-sm transition">
-                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                         + Buat Tiket
                     </button>
                     <div class="grid grid-cols-2 gap-2">
