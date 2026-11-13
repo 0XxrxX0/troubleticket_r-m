@@ -299,4 +299,20 @@ class TroubleTicketWorkflowTest extends TestCase
         $opResponse->assertOk();
         $opResponse->assertSee($this->operator->name);
     }
+
+    public function test_admin_can_view_reports_page_and_export(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('reports.index'));
+        $response->assertOk();
+        $response->assertViewHas(['tickets', 'plants', 'categories', 'stats', 'locations']);
+        $response->assertSee('Riwayat &amp; Rekap Data', false);
+        $response->assertSee('Total Tiket Bulan Ini');
+        $response->assertSee('Ekspor Rekap Laporan');
+        $response->assertSee('Export Excel');
+        $response->assertSee('Export CSV');
+
+        // Test export CSV
+        $csvResponse = $this->actingAs($this->admin)->get(route('reports.export-csv'));
+        $csvResponse->assertOk();
+    }
 }

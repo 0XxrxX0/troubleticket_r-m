@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use App\Models\Ticket;
+use Illuminate\Support\Enumerable;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
@@ -16,7 +17,7 @@ class TicketReportExport implements FromCollection, WithHeadings, WithMapping
         $this->request = $request;
     }
 
-    public function collection()
+    public function collection(): Enumerable
     {
         $query = Ticket::with(['machine.plant', 'machine.department', 'reporter', 'creator', 'activeAssignment.technician', 'problemCategory', 'repairReport', 'feedback']);
 
