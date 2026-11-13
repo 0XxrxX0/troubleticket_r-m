@@ -19,7 +19,7 @@
                     <button @click="open = !open" type="button"
                             class="inline-flex items-center px-4 py-2 bg-[#00873e] hover:bg-[#007335] text-white text-xs font-bold rounded-lg shadow-sm transition">
                         <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
-                        + Tambah Data
+                        Tambah Data
                         <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                     </button>
 
@@ -68,7 +68,7 @@
                     <a href="{{ route('machines.create') }}"
                        class="inline-flex items-center px-3.5 py-1.5 bg-[#00873e] hover:bg-[#007335] text-white text-xs font-bold rounded-lg shadow-xs transition">
                         <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
-                        + Tambah Mesin
+                        Tambah Mesin
                     </a>
 
                     <form method="GET" action="{{ route('machines.index') }}" class="relative">
@@ -161,7 +161,7 @@
                     <a href="{{ route('users.create') }}"
                        class="inline-flex items-center px-3.5 py-1.5 bg-[#00873e] hover:bg-[#007335] text-white text-xs font-bold rounded-lg shadow-xs transition">
                         <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
-                        + Tambah Pengguna
+                        Tambah Pengguna
                     </a>
 
                     <form method="GET" action="{{ route('machines.index') }}" class="relative">
