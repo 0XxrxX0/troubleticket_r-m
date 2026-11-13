@@ -39,6 +39,26 @@ class TicketController extends Controller
             }
         }
 
+        // KPI counters use the role-scoped query, before search/filter narrowing
+        $scopeQuery = clone $query;
+
+        $stats = [
+            'total' => (clone $scopeQuery)->count(),
+            'open' => (clone $scopeQuery)->where('status', 'open')->count(),
+            'in_progress' => (clone $scopeQuery)->where('status', 'in_progress')->count(),
+            'pending' => (clone $scopeQuery)->where('status', 'pending')->count(),
+            'resolved' => (clone $scopeQuery)->where('status', 'resolved')->count(),
+            'closed' => (clone $scopeQuery)->where('status', 'closed')->count(),
+            'critical' => (clone $scopeQuery)->where('priority', 'critical')->where('status', '!=', 'closed')->count(),
+            'sla_overdue' => (clone $scopeQuery)->where(function ($q) {
+                $q->where(function ($openQ) {
+                    $openQ->where('status', 'open')->where('created_at', '<=', now()->subHours(2));
+                })->orWhere(function ($activeQ) {
+                    $activeQ->whereIn('status', ['in_progress', 'pending'])->where('created_at', '<=', now()->subHours(24));
+                });
+            })->count(),
+        ];
+
         // Search & Filter
         if ($request->filled('search')) {
             $search = $request->search;
@@ -64,8 +84,21 @@ class TicketController extends Controller
 
         $tickets = $query->latest()->paginate(15)->withQueryString();
         $plants = Plant::where('is_active', true)->get();
+        $activeTab = $request->query('tab', 'all');
 
-        return view('tickets.index', compact('tickets', 'plants'));
+        return view('tickets.index', compact('tickets', 'plants', 'stats', 'activeTab'));
+    }
+
+    public function manage(Request $request)
+    {
+        $ticket = Ticket::whereIn('status', ['open', 'in_progress', 'pending'])->latest()->first()
+            ?? Ticket::latest()->first();
+
+        if ($ticket) {
+            return redirect()->route('tickets.show', $ticket);
+        }
+
+        return redirect()->route('tickets.index')->with('info', 'Belum ada tiket untuk dikelola.');
     }
 
     public function create(Request $request)
@@ -491,22 +524,34 @@ class TicketController extends Controller
 
         $request->validate([
             'action_type' => 'required|in:change_priority,reassign_technician,escalate,internal_note',
-            'reason' => 'required|string|min:5',
+            'reason' => 'nullable|string',
             'new_priority' => 'required_if:action_type,change_priority|in:low,medium,high,critical',
             'new_technician_id' => 'required_if:action_type,reassign_technician|exists:users,id',
             'escalation_level' => 'required_if:action_type,escalate|string',
-        ], [
-            'reason.required' => 'Alasan intervensi / catatan wajib diisi untuk keperluan Audit Trail.',
         ]);
 
-        DB::transaction(function () use ($ticket, $user, $request) {
+        $reason = $request->reason;
+        if (empty($reason)) {
+            if ($request->action_type === 'change_priority') {
+                $reason = "Penyesuaian prioritas ke " . strtoupper($request->new_priority) . " oleh Administrator";
+            } elseif ($request->action_type === 'reassign_technician') {
+                $techName = User::find($request->new_technician_id)?->name ?? 'Teknisi';
+                $reason = "Penugasan teknisi ke {$techName} oleh Administrator";
+            } elseif ($request->action_type === 'escalate') {
+                $reason = "Eskalasi administratif oleh Administrator";
+            } else {
+                $reason = "Catatan internal Administrator";
+            }
+        }
+
+        DB::transaction(function () use ($ticket, $user, $request, $reason) {
             if ($request->action_type === 'change_priority') {
                 $oldPriority = $ticket->priority;
                 $newPriority = $request->new_priority;
 
                 $ticket->update(['priority' => $newPriority]);
 
-                AuditLog::log('intervention_change_priority', $ticket, ['priority' => $oldPriority], ['priority' => $newPriority], $request->reason);
+                AuditLog::log('intervention_change_priority', $ticket, ['priority' => $oldPriority], ['priority' => $newPriority], $reason);
 
                 TicketStatusHistory::create([
                     'ticket_id' => $ticket->id,
@@ -514,7 +559,7 @@ class TicketController extends Controller
                     'from_status' => $ticket->status,
                     'to_status' => $ticket->status,
                     'reason' => "Prioritas diubah dari {$oldPriority} ke {$newPriority} oleh Admin",
-                    'notes' => $request->reason,
+                    'notes' => $reason,
                 ]);
             } elseif ($request->action_type === 'reassign_technician') {
                 $newTech = User::findOrFail($request->new_technician_id);
@@ -535,11 +580,11 @@ class TicketController extends Controller
                     'assigned_by' => $user->id,
                     'type' => 'reassigned',
                     'status' => 'active',
-                    'reason' => $request->reason,
+                    'reason' => $reason,
                     'assigned_at' => now(),
                 ]);
 
-                AuditLog::log('intervention_reassign', $ticket, ['technician_id' => $oldTechId], ['technician_id' => $newTech->id], $request->reason);
+                AuditLog::log('intervention_reassign', $ticket, ['technician_id' => $oldTechId], ['technician_id' => $newTech->id], $reason);
 
                 TicketStatusHistory::create([
                     'ticket_id' => $ticket->id,
@@ -547,11 +592,11 @@ class TicketController extends Controller
                     'from_status' => $ticket->status,
                     'to_status' => $ticket->status,
                     'reason' => "Penugasan teknisi dialihkan ke {$newTech->name} oleh Admin",
-                    'notes' => $request->reason,
+                    'notes' => $reason,
                 ]);
             } elseif ($request->action_type === 'escalate') {
                 $level = $request->escalation_level ?? 'Level 1 - Supervisor';
-                AuditLog::log('intervention_escalate', $ticket, null, ['level' => $level, 'notes' => $request->reason], "Eskalasi tiket ke {$level}");
+                AuditLog::log('intervention_escalate', $ticket, null, ['level' => $level, 'notes' => $reason], "Eskalasi tiket ke {$level}");
 
                 TicketStatusHistory::create([
                     'ticket_id' => $ticket->id,
@@ -559,10 +604,10 @@ class TicketController extends Controller
                     'from_status' => $ticket->status,
                     'to_status' => $ticket->status,
                     'reason' => "Eskalasi administratif ke {$level} oleh Admin",
-                    'notes' => $request->reason,
+                    'notes' => $reason,
                 ]);
             } elseif ($request->action_type === 'internal_note') {
-                AuditLog::log('intervention_internal_note', $ticket, null, ['note' => $request->reason], "Catatan internal admin ditambahkan");
+                AuditLog::log('intervention_internal_note', $ticket, null, ['note' => $reason], "Catatan internal admin ditambahkan");
 
                 TicketStatusHistory::create([
                     'ticket_id' => $ticket->id,
@@ -570,7 +615,7 @@ class TicketController extends Controller
                     'from_status' => $ticket->status,
                     'to_status' => $ticket->status,
                     'reason' => "Catatan Internal Administrator",
-                    'notes' => $request->reason,
+                    'notes' => $reason,
                 ]);
             }
         });

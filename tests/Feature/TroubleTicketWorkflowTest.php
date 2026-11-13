@@ -175,6 +175,19 @@ class TroubleTicketWorkflowTest extends TestCase
             'action' => 'intervention_change_priority',
             'reason' => 'Target produksi mendesak dari Plant Manager',
         ]);
+
+        // Test change priority without explicit reason (optional reason from quick button)
+        $responseNoReason = $this->actingAs($this->admin)->post(route('tickets.intervene', $ticket), [
+            'action_type' => 'change_priority',
+            'new_priority' => 'high',
+        ]);
+        $responseNoReason->assertRedirect(route('tickets.show', $ticket));
+        $ticket->refresh();
+        $this->assertEquals('high', $ticket->priority);
+
+        // Test /tickets/manage redirects to latest ticket show
+        $manageResponse = $this->actingAs($this->admin)->get(route('tickets.manage'));
+        $manageResponse->assertRedirect(route('tickets.show', $ticket));
     }
 
     public function test_admin_can_create_ticket_on_behalf_of_operator(): void
