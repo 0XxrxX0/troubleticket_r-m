@@ -1,7 +1,8 @@
 <x-admin-layout title="Profil Saya">
+<div class="p-4 sm:p-5 lg:p-6 pb-12 space-y-5">
 
     {{-- Page Header --}}
-    <div class="flex items-center justify-between mb-6">
+    <div class="flex items-center justify-between mb-2">
         <div>
             <h1 class="text-2xl font-bold text-gray-900">Profil Saya</h1>
             <p class="text-sm text-gray-500 mt-1">Kelola informasi akun, keamanan, dan preferensi Anda.</p>
@@ -219,5 +220,5 @@
 
         </div>
     </div>
-
+</div>
 </x-admin-layout>

@@ -1,5 +1,5 @@
 <x-admin-layout title="Edit Data Mesin">
-    <div class="p-6 max-w-4xl space-y-6">
+    <div class="p-4 sm:p-5 lg:p-6 pb-12 max-w-4xl space-y-4 lg:space-y-6">
 
         {{-- Header & Back link --}}
         <div class="flex items-center justify-between">

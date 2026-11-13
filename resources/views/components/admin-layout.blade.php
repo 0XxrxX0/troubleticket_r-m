@@ -62,19 +62,36 @@
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800,900&display=swap" rel="stylesheet" />
         @vite(['resources/css/app.css', 'resources/js/app.js'])
-        <style>[x-cloak] { display: none !important; }</style>
+        <style>
+            [x-cloak] { display: none !important; }
+            /* Sleek slim custom scrollbars */
+            ::-webkit-scrollbar {
+                width: 6px;
+                height: 6px;
+            }
+            ::-webkit-scrollbar-track {
+                background: transparent;
+            }
+            ::-webkit-scrollbar-thumb {
+                background: rgba(156, 163, 175, 0.35);
+                border-radius: 9999px;
+            }
+            ::-webkit-scrollbar-thumb:hover {
+                background: rgba(107, 114, 128, 0.65);
+            }
+        </style>
     </head>
-    <body class="font-sans antialiased bg-gray-50" x-data="{ sidebarOpen: false }">
+    <body class="font-sans antialiased bg-gray-50 text-gray-900" x-data="{ sidebarOpen: false }">
         <div class="flex h-screen overflow-hidden">
 
             {{-- ===== SIDEBAR ===== --}}
-            <aside class="w-52 bg-[#1a3c2e] flex-col shrink-0 h-full overflow-y-auto z-40"
+            <aside class="w-56 bg-[#1a3c2e] flex flex-col shrink-0 h-screen sticky top-0 z-40 select-none shadow-xl md:shadow-none"
                    :class="sidebarOpen ? 'flex fixed inset-y-0 left-0' : 'hidden md:flex'">
 
                 {{-- Brand --}}
-                <div class="px-4 pt-5 pb-4 border-b border-white/10">
+                <div class="px-4 py-3.5 border-b border-white/10 shrink-0">
                     <a href="{{ route('dashboard') }}" class="flex items-center space-x-2.5">
-                        <div class="w-9 h-9 bg-emerald-500 text-white rounded-lg flex items-center justify-center font-black text-base shadow">
+                        <div class="w-8 h-8 bg-emerald-500 text-white rounded-lg flex items-center justify-center font-black text-sm shadow">
                             MW
                         </div>
                         <div>
@@ -85,15 +102,15 @@
                 </div>
 
                 {{-- User Info --}}
-                <div class="px-4 py-3 border-b border-white/10">
-                    <div class="text-emerald-400 text-[9px] font-bold uppercase tracking-widest mb-1">Signed in as</div>
+                <div class="px-4 py-2.5 border-b border-white/10 shrink-0">
+                    <div class="text-emerald-400 text-[9px] font-bold uppercase tracking-widest mb-0.5">Signed in as</div>
                     <div class="text-white font-bold text-xs leading-tight truncate">{{ $user->name }}</div>
                     <div class="text-emerald-300/70 text-[10px] mt-0.5">{{ $roleCaption }}</div>
                 </div>
 
                 {{-- Navigation --}}
-                <nav class="flex-1 px-2 py-4 space-y-0.5">
-                    <div class="text-emerald-400/60 text-[9px] font-bold uppercase tracking-widest px-2 mb-2">Menu Utama</div>
+                <nav class="flex-1 min-h-0 px-2.5 py-3 space-y-0.5 overflow-y-auto">
+                    <div class="text-emerald-400/60 text-[9px] font-bold uppercase tracking-widest px-2 mb-1.5">Menu Utama</div>
 
                     @foreach ($menus as $item)
                         {{-- Sembunyikan "Manajemen Tiket" dari sidebar (hanya untuk highlight active state) --}}
@@ -101,9 +118,9 @@
                             @continue
                         @endif
                         <a href="{{ $item['url'] }}"
-                           class="flex items-center space-x-2.5 px-3 py-2.5 rounded-lg text-xs font-semibold transition-all
+                           class="flex items-center space-x-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all
                                   {{ $item['active'] ? 'bg-emerald-600 text-white shadow-sm' : 'text-emerald-100/80 hover:bg-white/10 hover:text-white' }}">
-                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $item['icon'] }}" />
                                 @if ($item['label'] === 'Data Master' || $item['label'] === 'Data Mesin')
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -113,9 +130,9 @@
                         </a>
                     @endforeach
 
-                    <div class="text-emerald-400/60 text-[9px] font-bold uppercase tracking-widest px-2 pt-4 mb-2">Akun</div>
+                    <div class="text-emerald-400/60 text-[9px] font-bold uppercase tracking-widest px-2 pt-3 mb-1.5">Akun</div>
                     <a href="{{ route('profile.edit') }}"
-                       class="flex items-center space-x-2.5 px-3 py-2.5 rounded-lg text-xs font-semibold transition-all
+                       class="flex items-center space-x-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all
                               {{ request()->routeIs('profile.*') ? 'bg-emerald-600 text-white shadow-sm' : 'text-emerald-100/80 hover:bg-white/10 hover:text-white' }}">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $iconProfile }}" />
@@ -125,12 +142,12 @@
                 </nav>
 
                 {{-- Footer + Logout --}}
-                <div class="px-4 py-4 border-t border-white/10">
+                <div class="px-4 py-3 border-t border-white/10 shrink-0 mt-auto">
                     <div class="text-emerald-400/50 text-[9px] font-bold uppercase tracking-widest">SIMWT · PT MADA WIKRI TUNGGAL</div>
                     <div class="text-emerald-300/40 text-[9px] mt-0.5">Workspace · v1.0</div>
-                    <form method="POST" action="{{ route('logout') }}" class="mt-3">
+                    <form method="POST" action="{{ route('logout') }}" class="mt-2.5">
                         @csrf
-                        <button type="submit" class="flex items-center space-x-1.5 text-rose-400/80 hover:text-rose-300 text-[11px] font-medium transition-colors w-full text-left">
+                        <button type="submit" class="flex items-center space-x-1.5 text-rose-400/90 hover:text-rose-300 text-xs font-semibold transition-colors w-full text-left">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
                             <span>Keluar</span>
                         </button>
@@ -143,7 +160,7 @@
                  class="fixed inset-0 bg-black/40 z-30 md:hidden"></div>
 
             {{-- ===== MAIN CONTENT ===== --}}
-            <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+            <div class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
 
                 {{-- Mobile top bar --}}
                 <div class="md:hidden bg-[#1a3c2e] px-4 py-3 flex items-center justify-between shrink-0">
@@ -156,7 +173,7 @@
 
                 {{-- Flash Messages --}}
                 @if (session('success') || session('error') || session('warning') || $errors->any())
-                    <div class="px-6 pt-4 space-y-2 shrink-0">
+                    <div class="px-4 sm:px-6 pt-4 space-y-2 shrink-0">
                         @if (session('success'))
                             <div x-data="{ show: true }" x-show="show" class="flex items-center justify-between p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-sm">
                                 <span>{{ session('success') }}</span>
@@ -187,7 +204,7 @@
                 @endif
 
                 {{-- Page Content --}}
-                <main class="flex-1 overflow-y-auto">
+                <main class="flex-1 min-h-0 overflow-y-auto bg-gray-50/50">
                     {{ $slot }}
                 </main>
             </div>

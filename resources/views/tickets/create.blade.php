@@ -1,5 +1,5 @@
 <x-admin-layout title="Buat Tiket Baru">
-<div class="p-6" x-data="ticketForm()" x-init="init()">
+<div class="p-4 sm:p-5 lg:p-6 pb-12 space-y-4" x-data="ticketForm()" x-init="init()">
 
     {{-- ============================================================ --}}
     {{-- BREADCRUMB & PAGE HEADER --}}

@@ -1,5 +1,5 @@
 <x-admin-layout title="Audit Trail & Log Aktivitas">
-    <div class="p-6 space-y-6">
+    <div class="p-4 sm:p-5 lg:p-6 pb-12 space-y-4 lg:space-y-6">
 
         {{-- Page Header --}}
         <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">

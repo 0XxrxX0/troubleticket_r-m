@@ -1,5 +1,5 @@
 <x-admin-layout title="Monitoring Tiket">
-<div class="p-6 space-y-5">
+<div class="p-4 sm:p-5 lg:p-6 pb-12 space-y-4 lg:space-y-5">
 
     {{-- ============================================================ --}}
     {{-- PAGE HEADER --}}
