@@ -47,17 +47,30 @@
 }">
 
     {{-- ===== HEADER ===== --}}
-    <div class="px-4 pt-6 pb-4 bg-white border-b border-gray-100">
-        <div class="flex items-center gap-2 mb-1">
-            <a href="{{ route('dashboard') }}?tab=pekerjaan"
-               class="p-1 rounded-lg" style="color:#00873e">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                </svg>
-            </a>
-            <p class="text-xs font-bold tracking-widest uppercase" style="color:#00873e">PEKERJAAN AKTIF</p>
+    <div class="px-4 pt-4 pb-4 bg-white border-b border-gray-100">
+        {{-- Top Bar with back link & logout --}}
+        <div class="flex items-center justify-between pb-3 mb-2 border-b border-gray-100">
+            <div class="flex items-center gap-2">
+                <a href="{{ route('dashboard') }}?tab=pekerjaan"
+                   class="p-1 rounded-lg hover:bg-gray-100 transition" style="color:#00873e">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </a>
+                <p class="text-xs font-bold tracking-widest uppercase" style="color:#00873e">PEKERJAAN AKTIF</p>
+            </div>
+            <form method="POST" action="{{ route('logout') }}" onsubmit="return confirm('Apakah Anda yakin ingin keluar dari sistem?')">
+                @csrf
+                <button type="submit"
+                    class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 active:scale-95 rounded-xl transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                    </svg>
+                    <span>Keluar</span>
+                </button>
+            </form>
         </div>
-        <h1 class="text-2xl font-black text-gray-900">Detail Pekerjaan</h1>
+        <h1 class="text-2xl font-black text-gray-900 mt-1">Detail Pekerjaan</h1>
         <p class="text-sm text-gray-500 mt-0.5">Periksa keluhan, update status, dan catat tindakan.</p>
     </div>
 
@@ -376,7 +389,15 @@
                 <span>Riwayat</span>
             </a>
         </div>
-        <div class="text-center text-[10px] text-gray-400 pb-1">SIMWT · PT Mada Wikri Tunggal</div>
+        {{-- Branding & Footer Logout --}}
+        <div class="flex items-center justify-center gap-2 text-[10px] text-gray-400 pb-1">
+            <span>SIMWT · PT Mada Wikri Tunggal</span>
+            <span>&bull;</span>
+            <form method="POST" action="{{ route('logout') }}" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin keluar?')">
+                @csrf
+                <button type="submit" class="text-red-500 hover:text-red-700 underline font-semibold">Keluar</button>
+            </form>
+        </div>
     </nav>
 
 </div>{{-- /x-data --}}
