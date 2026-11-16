@@ -20,6 +20,14 @@ Route::middleware('guest')->group(function () {
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
 
+    Route::get('login/technician', function () {
+        return redirect()->route('login', ['role' => 'technician']);
+    })->name('login.technician');
+
+    Route::get('login/admin', function () {
+        return redirect()->route('login', ['role' => 'admin']);
+    })->name('login.admin');
+
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
 
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
