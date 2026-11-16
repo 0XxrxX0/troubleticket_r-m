@@ -87,12 +87,41 @@ class DashboardController extends Controller
     private function technicianDashboard(Request $request)
     {
         $technician = auth()->user();
+        $priorityFilter = $request->query('priority', 'all');
+        $search = $request->query('search', '');
 
-        // 1. Antrean tiket Open
-        $openTickets = Ticket::with(['machine.plant', 'reporter', 'problemCategory'])
+        // Priority ordering: critical first, then high, medium, low
+        $priorityOrder = "FIELD(priority, 'critical', 'high', 'medium', 'low')";
+
+        // 1. Antrean tiket Open (unclaimed)
+        $openQuery = Ticket::with(['machine.plant', 'reporter', 'problemCategory'])
             ->where('status', 'open')
-            ->latest()
-            ->get();
+            ->orderByRaw($priorityOrder)
+            ->latest();
+
+        if ($search) {
+            $openQuery->where(function ($q) use ($search) {
+                $q->where('ticket_number', 'LIKE', "%{$search}%")
+                  ->orWhereHas('machine', fn($mq) => $mq->where('asset_code', 'LIKE', "%{$search}%")
+                      ->orWhere('name', 'LIKE', "%{$search}%"));
+            });
+        }
+
+        $allOpenTickets = $openQuery->get();
+
+        // Stats per priority (based on all open tickets, unfiltered by priority tab)
+        $priorityCounts = [
+            'all'      => $allOpenTickets->count(),
+            'critical' => $allOpenTickets->where('priority', 'critical')->count(),
+            'high'     => $allOpenTickets->where('priority', 'high')->count(),
+            'medium'   => $allOpenTickets->where('priority', 'medium')->count(),
+            'low'      => $allOpenTickets->where('priority', 'low')->count(),
+        ];
+
+        // Apply priority tab filter
+        $openTickets = $priorityFilter !== 'all'
+            ? $allOpenTickets->where('priority', $priorityFilter)->values()
+            : $allOpenTickets;
 
         // 2. Pekerjaan Aktif Teknisi Ini (In Progress & Pending)
         $activeTickets = Ticket::with(['machine.plant', 'reporter', 'problemCategory'])
@@ -101,6 +130,7 @@ class DashboardController extends Controller
                 $q->where('technician_id', $technician->id)
                   ->where('status', 'active');
             })
+            ->orderByRaw($priorityOrder)
             ->latest()
             ->get();
 
@@ -111,17 +141,20 @@ class DashboardController extends Controller
                 $q->where('technician_id', $technician->id);
             })
             ->latest()
-            ->take(5)
             ->get();
 
         $stats = [
-            'open_queue' => $openTickets->count(),
-            'active_jobs' => $activeTickets->where('status', 'in_progress')->count(),
-            'pending_jobs' => $activeTickets->where('status', 'pending')->count(),
+            'open_queue'     => $priorityCounts['all'],
+            'critical_count' => $priorityCounts['critical'],
+            'high_count'     => $priorityCounts['high'],
+            'active_jobs'    => $activeTickets->whereIn('status', ['in_progress', 'pending'])->count(),
             'completed_jobs' => $completedTickets->count(),
         ];
 
-        return view('dashboards.technician', compact('openTickets', 'activeTickets', 'completedTickets', 'stats'));
+        return view('dashboards.technician', compact(
+            'openTickets', 'activeTickets', 'completedTickets',
+            'stats', 'priorityCounts', 'priorityFilter', 'search'
+        ));
     }
 
     private function operatorDashboard(Request $request)
