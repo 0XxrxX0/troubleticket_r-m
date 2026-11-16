@@ -19,9 +19,10 @@ Route::get('/', function () {
     return redirect()->route('tickets.create');
 });
 
-// Public Trouble Ticket Reporting (Scan QR / Operator form - no login required)
+// Public Trouble Ticket Reporting & Tracking (Scan QR / Operator form - no login required)
 Route::get('/tickets/create', [TicketController::class, 'create'])->name('tickets.create');
 Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
+Route::get('/tickets/{ticket}/track', [TicketController::class, 'track'])->name('tickets.track');
 
 Route::middleware('auth')->group(function () {
     // Dynamic Role-based Dashboard

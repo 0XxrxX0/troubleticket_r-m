@@ -338,10 +338,10 @@
                     </label>
                     <select name="priority" x-model="priority" required
                             class="w-full text-xs rounded-xl border border-gray-200 bg-white text-gray-800 px-3 py-2.5 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition">
-                        <option value="medium">Medium - Gangguan Standar (Operasional Terpengaruh)</option>
-                        <option value="low">Low - Gangguan Ringan (Mesin Masih Bisa Beroperasi)</option>
-                        <option value="high">High - Mesin Berhenti Total (Line Stop)</option>
-                        <option value="critical">Critical - Kritis / Keselamatan Kerja & Emergency</option>
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                        <option value="critical">Critical</option>
                     </select>
                 </div>
 

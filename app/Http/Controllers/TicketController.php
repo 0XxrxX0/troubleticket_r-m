@@ -289,23 +289,24 @@ class TicketController extends Controller
             return redirect()->route('tickets.show', $ticket)->with('success', "Tiket {$ticket->ticket_number} berhasil dibuat!");
         }
 
-        // For public reporting (guest or operator): redirect back to tickets.create with flash confirmation receipt
-        $ticket->load(['machine.plant', 'reporter.department']);
+        // For public reporting (guest or operator): redirect directly to "Pantau Status Tiket"
+        return redirect()->route('tickets.track', $ticket)->with('success', "Tiket {$ticket->ticket_number} berhasil diajukan!");
+    }
 
-        return redirect()->route('tickets.create')->with([
-            'success' => "Tiket {$ticket->ticket_number} berhasil diajukan!",
-            'created_ticket' => [
-                'ticket_number' => $ticket->ticket_number,
-                'machine_name' => $ticket->machine->name ?? 'Mesin Pabrik',
-                'machine_code' => $ticket->machine->asset_code ?? '-',
-                'plant_name' => $ticket->machine->plant?->name ?? ($ticket->reporter?->plant?->name ?? 'Plant'),
-                'department_name' => $ticket->machine->department?->name ?? ($ticket->reporter?->department?->name ?? 'Umum'),
-                'reporter_name' => $ticket->reporter->name ?? 'Karyawan',
-                'priority' => strtoupper($ticket->priority),
-                'created_at' => $ticket->created_at->format('d M Y, H:i'),
-                'description' => $ticket->description,
-            ],
+    public function track(Ticket $ticket)
+    {
+        $ticket->load([
+            'machine.plant',
+            'machine.department',
+            'reporter.department',
+            'problemCategory',
+            'activeAssignment.technician.department',
+            'activeAssignment.technician.plant',
+            'statusHistories.user',
+            'repairReport',
         ]);
+
+        return view('tickets.track', compact('ticket'));
     }
 
     public function show(Ticket $ticket)

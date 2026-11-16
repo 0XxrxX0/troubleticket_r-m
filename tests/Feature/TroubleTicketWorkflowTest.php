@@ -365,8 +365,8 @@ class TroubleTicketWorkflowTest extends TestCase
             'captcha_input' => '1234',
         ]);
 
-        $response->assertRedirect(route('tickets.create'));
-        $response->assertSessionHas('created_ticket');
+        $ticket = Ticket::first();
+        $response->assertRedirect(route('tickets.track', $ticket));
 
         $this->assertDatabaseHas('tickets', [
             'machine_id' => $this->machine->id,
@@ -375,6 +375,15 @@ class TroubleTicketWorkflowTest extends TestCase
             'priority' => 'high',
             'status' => 'open',
         ]);
+
+        // Follow redirect to Pantau Status Tiket tracking page
+        $trackResponse = $this->get(route('tickets.track', $ticket));
+        $trackResponse->assertOk();
+        $trackResponse->assertSee('Pantau Status Tiket');
+        $trackResponse->assertSee($ticket->ticket_number);
+        $trackResponse->assertSee('Perjalanan Tiket');
+        $trackResponse->assertSee('Open');
+        $trackResponse->assertSee('UPDATE TERAKHIR');
     }
 
     public function test_public_guest_submission_fails_if_reporter_not_in_database(): void
