@@ -310,7 +310,7 @@
                     {{-- Status + Action Row --}}
                     <div class="mt-4 flex items-center gap-2">
                         <span class="px-3 py-2 rounded-xl text-xs font-bold {{ $statusClass }}">{{ $statusLabel }}</span>
-                        <a href="{{ route('tickets.show', $ticket) }}"
+                        <a href="{{ route('tickets.work', $ticket) }}"
                            class="flex-1 py-2.5 rounded-xl text-white text-sm font-bold text-center transition active:opacity-80"
                            style="background:#00873e">
                             Detail Pekerjaan &rarr;
@@ -360,7 +360,7 @@
                 @endif
                 <div class="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
                     <span class="text-xs text-gray-400">{{ $ticket->resolved_at?->format('d M Y · H.i') ?? '-' }}</span>
-                    <a href="{{ route('tickets.show', $ticket) }}" class="text-xs font-bold" style="color:#00873e">Lihat &rarr;</a>
+                    <a href="{{ route('tickets.work', $ticket) }}" class="text-xs font-bold" style="color:#00873e">Lihat &rarr;</a>
                 </div>
             </div>
         @empty

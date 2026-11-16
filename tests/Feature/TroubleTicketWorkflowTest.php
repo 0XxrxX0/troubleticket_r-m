@@ -101,7 +101,7 @@ class TroubleTicketWorkflowTest extends TestCase
 
         // Step 2: Technician 1 claims the ticket (Atomic Claim)
         $claimResponse = $this->actingAs($this->technician1)->post(route('tickets.claim', $ticket));
-        $claimResponse->assertRedirect(route('tickets.show', $ticket));
+        $claimResponse->assertRedirect(route('tickets.work', $ticket));
 
         $ticket->refresh();
         $this->assertEquals('in_progress', $ticket->status);

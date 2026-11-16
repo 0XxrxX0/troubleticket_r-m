@@ -355,6 +355,41 @@ class TicketController extends Controller
     }
 
     /**
+     * Technician workspace: Detail Pekerjaan (mobile standalone)
+     */
+    public function work(Ticket $ticket)
+    {
+        $user = auth()->user();
+
+        // Only the assigned technician or admin may access this view
+        if ($user->isTechnician()) {
+            $isAssigned = $ticket->assignments()
+                ->where('technician_id', $user->id)
+                ->where('status', 'active')
+                ->exists();
+            if (!$isAssigned) {
+                abort(403, 'Anda bukan teknisi yang menangani tiket ini.');
+            }
+        } elseif (!$user->isAdmin()) {
+            abort(403);
+        }
+
+        $ticket->load([
+            'machine.plant',
+            'machine.department',
+            'reporter',
+            'problemCategory',
+            'activeAssignment.technician',
+            'statusHistories.user',
+            'damageAttachments',
+            'repairReport',
+            'repairAttachments',
+        ]);
+
+        return view('tickets.work', compact('ticket'));
+    }
+
+    /**
      * Atomic claim by Technician to prevent race condition / double-claiming.
      */
     public function claim(Ticket $ticket)
@@ -402,7 +437,7 @@ class TicketController extends Controller
                 AuditLog::log('claim_ticket', $lockedTicket, ['status' => 'open'], ['status' => 'in_progress', 'technician_id' => $user->id], "Klaim tiket oleh teknisi {$user->name}");
             });
 
-            return redirect()->route('tickets.show', $ticket)->with('success', 'Tiket berhasil Anda klaim! Status sekarang Dalam Pengerjaan (In Progress).');
+            return redirect()->route('tickets.work', $ticket)->with('success', 'Tiket berhasil Anda klaim! Status sekarang Dalam Pengerjaan (In Progress).');
         } catch (\Exception $e) {
             return redirect()->route('tickets.show', $ticket)->with('error', $e->getMessage());
         }
@@ -446,7 +481,8 @@ class TicketController extends Controller
             AuditLog::log('update_status', $ticket, ['status' => $fromStatus], ['status' => $toStatus], $request->pending_notes);
         });
 
-        return redirect()->route('tickets.show', $ticket)->with('success', "Status tiket berhasil diperbarui menjadi " . strtoupper(str_replace('_', ' ', $toStatus)) . ".");
+        $redirectRoute = ($user->isTechnician()) ? 'tickets.work' : 'tickets.show';
+        return redirect()->route($redirectRoute, $ticket)->with('success', "Status tiket berhasil diperbarui menjadi " . strtoupper(str_replace('_', ' ', $toStatus)) . ".");
     }
 
     /**
@@ -535,7 +571,8 @@ class TicketController extends Controller
             AuditLog::log('submit_repair_report', $ticket, ['status' => $fromStatus], ['status' => 'resolved'], 'Laporan perbaikan selesai diserahkan');
         });
 
-        return redirect()->route('tickets.show', $ticket)->with('success', 'Laporan perbaikan berhasil disimpan! Tiket kini berstatus Resolved dan siap ditinjau oleh Pelapor.');
+        $redirectRoute = ($user->isTechnician()) ? 'tickets.work' : 'tickets.show';
+        return redirect()->route($redirectRoute, $ticket)->with('success', 'Laporan perbaikan berhasil disimpan! Tiket kini berstatus Resolved dan siap ditinjau oleh Pelapor.');
     }
 
     /**
