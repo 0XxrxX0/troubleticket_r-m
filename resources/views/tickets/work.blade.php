@@ -279,7 +279,6 @@
                         alert('Isi analisis/temuan dan tindakan perbaikan terlebih dahulu.');
                         return false;
                     }
-                    if(!confirm('Simpan laporan perbaikan? Status tiket akan berubah menjadi RESOLVED.')) return false;
                     // Set status to resolved when submitting repair
                     document.querySelector('input[value=resolved]').checked = true;
                 "
@@ -297,11 +296,7 @@
         {{-- Separate: update status only (not submit repair) --}}
         <div class="mt-4 pt-3 border-t border-gray-100">
             <button type="button"
-                onclick="
-                    if(confirm('Update status saja (tanpa laporan perbaikan)?')) {
-                        document.getElementById('statusForm').submit();
-                    }
-                "
+                onclick="document.getElementById('statusForm').submit();"
                 class="w-full py-2.5 rounded-xl border text-sm font-semibold transition"
                 :class="selectedStatus === 'pending' ? 'border-amber-400 text-amber-700' : 'border-green-500 text-green-700'">
                 Update Status Saja

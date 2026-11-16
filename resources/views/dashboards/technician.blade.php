@@ -204,13 +204,26 @@
                     </div>
                     <p class="text-sm text-gray-600 mt-3 line-clamp-2">{{ $ticket->description }}</p>
                     <form method="POST" action="{{ route('tickets.claim', $ticket) }}" class="mt-3"
-                          onsubmit="return confirm('Klaim tiket {{ $ticket->ticket_number }}?')">
+                          x-data="{ claiming: false }"
+                          @submit="claiming = true">
                         @csrf
-                        <button type="submit" class="w-full py-3 rounded-xl text-white font-bold text-sm flex items-center justify-center gap-1.5 transition active:opacity-80" style="background:#00873e">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
-                            </svg>
-                            Klaim Tiket
+                        <button type="submit"
+                            :disabled="claiming"
+                            class="w-full py-3 rounded-xl text-white font-bold text-sm flex items-center justify-center gap-1.5 transition active:scale-[0.99] disabled:opacity-75"
+                            style="background:#00873e">
+                            <span x-show="!claiming" class="flex items-center gap-1.5">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
+                                </svg>
+                                <span>Klaim Tiket</span>
+                            </span>
+                            <span x-show="claiming" x-cloak class="flex items-center gap-2">
+                                <svg class="w-4 h-4 animate-spin text-white" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                                </svg>
+                                <span>Mengklaim Tiket...</span>
+                            </span>
                         </button>
                     </form>
                 </div>
