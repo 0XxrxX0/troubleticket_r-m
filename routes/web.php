@@ -19,10 +19,12 @@ Route::get('/', function () {
     return redirect()->route('tickets.create');
 });
 
-// Public Trouble Ticket Reporting & Tracking (Scan QR / Operator form - no login required)
+// Public Trouble Ticket Reporting, Tracking & Feedback (Scan QR / Operator form - no login required)
 Route::get('/tickets/create', [TicketController::class, 'create'])->name('tickets.create');
 Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
 Route::get('/tickets/{ticket}/track', [TicketController::class, 'track'])->name('tickets.track');
+Route::get('/tickets/{ticket}/feedback', [TicketController::class, 'feedback'])->name('tickets.feedback');
+Route::post('/tickets/{ticket}/close', [TicketController::class, 'confirmClosed'])->name('tickets.close');
 
 Route::middleware('auth')->group(function () {
     // Dynamic Role-based Dashboard
@@ -35,7 +37,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/tickets/{ticket}/claim', [TicketController::class, 'claim'])->name('tickets.claim');
     Route::post('/tickets/{ticket}/status', [TicketController::class, 'updateStatus'])->name('tickets.update-status');
     Route::post('/tickets/{ticket}/repair-report', [TicketController::class, 'submitRepairReport'])->name('tickets.submit-repair');
-    Route::post('/tickets/{ticket}/close', [TicketController::class, 'confirmClosed'])->name('tickets.close');
     Route::post('/tickets/{ticket}/reject', [TicketController::class, 'rejectResolution'])->name('tickets.reject');
     Route::post('/tickets/{ticket}/intervene', [TicketController::class, 'intervene'])->name('tickets.intervene');
 

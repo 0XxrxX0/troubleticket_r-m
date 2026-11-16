@@ -309,6 +309,22 @@ class TicketController extends Controller
         return view('tickets.track', compact('ticket'));
     }
 
+    public function feedback(Ticket $ticket)
+    {
+        $ticket->load([
+            'machine.plant',
+            'machine.department',
+            'problemCategory',
+            'reporter.department',
+            'activeAssignment.technician.department',
+            'repairReport.technician',
+            'repairAttachments',
+            'feedback',
+        ]);
+
+        return view('tickets.feedback', compact('ticket'));
+    }
+
     public function show(Ticket $ticket)
     {
         $user = auth()->user();
@@ -528,7 +544,7 @@ class TicketController extends Controller
     public function confirmClosed(Request $request, Ticket $ticket)
     {
         $user = auth()->user();
-        if ($ticket->reporter_id !== $user->id && ! $user->isAdmin()) {
+        if ($user && ! $user->isAdmin() && $ticket->reporter_id !== $user->id) {
             abort(403, 'Hanya pelapor tiket atau Admin yang dapat mengonfirmasi penutupan tiket.');
         }
 
@@ -539,10 +555,12 @@ class TicketController extends Controller
             'rating.required' => 'Berikan penilaian rating kepuasan (bintang 1–5).',
         ]);
 
-        DB::transaction(function () use ($ticket, $user, $request) {
+        $closerId = $user ? $user->id : $ticket->reporter_id;
+
+        DB::transaction(function () use ($ticket, $closerId, $request) {
             TicketFeedback::create([
                 'ticket_id' => $ticket->id,
-                'user_id' => $user->id,
+                'user_id' => $closerId,
                 'rating' => $request->rating,
                 'notes' => $request->notes,
                 'is_accepted' => true,
@@ -557,15 +575,31 @@ class TicketController extends Controller
 
             TicketStatusHistory::create([
                 'ticket_id' => $ticket->id,
-                'changed_by' => $user->id,
+                'changed_by' => $closerId,
                 'from_status' => $fromStatus,
                 'to_status' => 'closed',
                 'reason' => 'Hasil perbaikan diterima oleh pelapor dengan rating ' . $request->rating . ' bintang.',
                 'notes' => $request->notes,
             ]);
 
-            AuditLog::log('close_ticket', $ticket, ['status' => $fromStatus], ['status' => 'closed'], 'Konfirmasi penutupan tiket oleh pelapor');
+            AuditLog::create([
+                'user_id' => $closerId,
+                'action' => 'close_ticket',
+                'auditable_type' => Ticket::class,
+                'auditable_id' => $ticket->id,
+                'old_values' => ['status' => $fromStatus],
+                'new_values' => ['status' => 'closed'],
+                'reason' => 'Konfirmasi penutupan tiket oleh pelapor',
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
+                'created_at' => now(),
+            ]);
         });
+
+        // If from mobile/public feedback view, redirect to tickets.track
+        if ($request->has('from_public') || ! $user || $user->isOperator()) {
+            return redirect()->route('tickets.track', $ticket)->with('success', 'Terima kasih! Feedback Anda telah berhasil disimpan.');
+        }
 
         return redirect()->route('tickets.show', $ticket)->with('success', 'Terima kasih! Tiket telah resmi Closed dan feedback Anda telah tersimpan.');
     }

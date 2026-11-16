@@ -398,4 +398,41 @@ class TroubleTicketWorkflowTest extends TestCase
 
         $response->assertSessionHasErrors(['reporter_id']);
     }
+
+    public function test_public_guest_can_view_feedback_page_and_submit_rating(): void
+    {
+        $ticket = Ticket::create([
+            'ticket_number' => 'TRB-TEST-0099',
+            'created_by' => $this->operator->id,
+            'reporter_id' => $this->operator->id,
+            'machine_id' => $this->machine->id,
+            'problem_category_id' => $this->category->id,
+            'priority' => 'medium',
+            'status' => 'resolved',
+            'description' => 'Kerusakan bearing pompa telah diperbaiki.',
+        ]);
+
+        $response = $this->get(route('tickets.feedback', $ticket));
+        $response->assertOk();
+        $response->assertSee('Konfirmasi & Feedback');
+        $response->assertSee('Perbaikan telah selesai');
+        $response->assertSee('Laporan Hasil Perbaikan');
+        $response->assertSee('Bagaimana pengalaman perbaikannya?');
+
+        // Submit feedback from public view
+        $postResponse = $this->post(route('tickets.close', $ticket), [
+            'rating' => 5,
+            'notes' => 'Mesin sudah kembali normal, terima kasih tim R&M.',
+            'from_public' => 1,
+        ]);
+
+        $postResponse->assertRedirect(route('tickets.track', $ticket));
+        $this->assertDatabaseHas('ticket_feedbacks', [
+            'ticket_id' => $ticket->id,
+            'rating' => 5,
+        ]);
+
+        $ticket->refresh();
+        $this->assertEquals('closed', $ticket->status);
+    }
 }

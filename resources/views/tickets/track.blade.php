@@ -274,7 +274,7 @@
         @php
             $tech = $ticket->activeAssignment?->technician;
         @endphp
-        <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-5 space-y-3" x-data="{ showTechInfo: false }">
+        <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-5 space-y-3">
             <h3 class="text-sm font-bold text-gray-900">Teknisi R&M yang Menangani</h3>
 
             @if($tech)
@@ -292,34 +292,11 @@
                     Ditugaskan {{ $ticket->activeAssignment->assigned_at ? $ticket->activeAssignment->assigned_at->format('d M Y · H.i') : $ticket->created_at->format('d M Y · H.i') }}
                 </p>
 
-                <div>
-                    <button type="button"
-                            @click="showTechInfo = !showTechInfo"
-                            class="w-full mt-2 py-2.5 px-4 bg-[#f0f9f3] hover:bg-emerald-100 text-emerald-800 font-bold text-xs rounded-xl transition text-center">
-                        <span x-show="!showTechInfo">Lihat informasi teknisi</span>
-                        <span x-show="showTechInfo">Tutup informasi teknisi</span>
-                    </button>
-
-                    <div x-show="showTechInfo" x-transition x-cloak class="mt-2.5 p-3.5 bg-gray-50 rounded-xl border border-gray-200 text-xs space-y-1.5">
-                        <div class="flex justify-between">
-                            <span class="text-gray-500">NIK:</span>
-                            <span class="font-bold text-gray-800 font-mono">{{ $tech->nik ?? '-' }}</span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span class="text-gray-500">Departemen:</span>
-                            <span class="font-bold text-gray-800">{{ $tech->department?->name ?? 'Repair & Maintenance' }}</span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span class="text-gray-500">Plant Penugasan:</span>
-                            <span class="font-bold text-gray-800">{{ $tech->plant?->name ?? 'Plant Pusat' }}</span>
-                        </div>
-                        @if($tech->phone)
-                            <div class="flex justify-between pt-1 border-t border-gray-200">
-                                <span class="text-gray-500">Kontak:</span>
-                                <a href="tel:{{ $tech->phone }}" class="font-bold text-emerald-700 hover:underline">{{ $tech->phone }}</a>
-                            </div>
-                        @endif
-                    </div>
+                <div class="pt-1">
+                    <a href="{{ route('tickets.feedback', $ticket) }}"
+                       class="w-full py-2.5 px-4 bg-[#f0f9f3] hover:bg-emerald-100 text-emerald-800 font-bold text-xs rounded-xl transition text-center block">
+                        Lihat informasi teknisi
+                    </a>
                 </div>
             @else
                 <div class="p-4 bg-gray-50 rounded-xl border border-gray-100 flex items-center space-x-3 text-xs text-gray-500">
@@ -332,6 +309,13 @@
                         <span class="font-bold text-gray-800 block">Menunggu Respons Teknisi</span>
                         <span>Tiket baru diajukan dan sedang dalam antrean klaim tim teknisi R&M.</span>
                     </div>
+                </div>
+
+                <div class="pt-1">
+                    <a href="{{ route('tickets.feedback', $ticket) }}"
+                       class="w-full py-2.5 px-4 bg-[#f0f9f3] hover:bg-emerald-100 text-emerald-800 font-bold text-xs rounded-xl transition text-center block">
+                        Lihat informasi teknisi
+                    </a>
                 </div>
             @endif
         </div>
