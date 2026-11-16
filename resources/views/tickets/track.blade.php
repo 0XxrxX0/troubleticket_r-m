@@ -273,6 +273,7 @@
         {{-- ============================================================ --}}
         @php
             $tech = $ticket->activeAssignment?->technician;
+            $isFinished = in_array($ticket->status, ['resolved', 'closed']);
         @endphp
         <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-5 space-y-3">
             <h3 class="text-sm font-bold text-gray-900">Teknisi R&M yang Menangani</h3>
@@ -293,10 +294,23 @@
                 </p>
 
                 <div class="pt-1">
-                    <a href="{{ route('tickets.feedback', $ticket) }}"
-                       class="w-full py-2.5 px-4 bg-[#f0f9f3] hover:bg-emerald-100 text-emerald-800 font-bold text-xs rounded-xl transition text-center block">
-                        Lihat informasi teknisi
-                    </a>
+                    @if($isFinished)
+                        <a href="{{ route('tickets.feedback', $ticket) }}"
+                           class="w-full py-3 px-4 bg-[#00873e] hover:bg-[#007335] text-white font-bold text-xs rounded-xl shadow-xs transition text-center flex items-center justify-center gap-1.5">
+                            <span>⭐ Beri Rating &amp; Konfirmasi Hasil Perbaikan</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
+                            </svg>
+                        </a>
+                    @else
+                        <a href="{{ route('tickets.feedback', $ticket) }}"
+                           class="w-full py-2.5 px-4 bg-[#f0f9f3] hover:bg-emerald-100 text-emerald-800 font-bold text-xs rounded-xl transition text-center block">
+                            Lihat informasi teknisi
+                        </a>
+                        <p class="text-[11px] text-gray-400 text-center font-medium mt-1.5">
+                            🔒 Rating kepuasan baru dapat diberikan setelah perbaikan selesai (status: Resolved).
+                        </p>
+                    @endif
                 </div>
             @else
                 <div class="p-4 bg-gray-50 rounded-xl border border-gray-100 flex items-center space-x-3 text-xs text-gray-500">
@@ -312,10 +326,23 @@
                 </div>
 
                 <div class="pt-1">
-                    <a href="{{ route('tickets.feedback', $ticket) }}"
-                       class="w-full py-2.5 px-4 bg-[#f0f9f3] hover:bg-emerald-100 text-emerald-800 font-bold text-xs rounded-xl transition text-center block">
-                        Lihat informasi teknisi
-                    </a>
+                    @if($isFinished)
+                        <a href="{{ route('tickets.feedback', $ticket) }}"
+                           class="w-full py-3 px-4 bg-[#00873e] hover:bg-[#007335] text-white font-bold text-xs rounded-xl shadow-xs transition text-center flex items-center justify-center gap-1.5">
+                            <span>⭐ Beri Rating &amp; Konfirmasi Hasil Perbaikan</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
+                            </svg>
+                        </a>
+                    @else
+                        <a href="{{ route('tickets.feedback', $ticket) }}"
+                           class="w-full py-2.5 px-4 bg-[#f0f9f3] hover:bg-emerald-100 text-emerald-800 font-bold text-xs rounded-xl transition text-center block">
+                            Lihat informasi teknisi
+                        </a>
+                        <p class="text-[11px] text-gray-400 text-center font-medium mt-1.5">
+                            🔒 Rating kepuasan baru dapat diberikan setelah perbaikan selesai (status: Resolved).
+                        </p>
+                    @endif
                 </div>
             @endif
         </div>

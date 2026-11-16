@@ -40,17 +40,51 @@
         {{-- ============================================================ --}}
         {{-- CARD 1: STATUS BANNER --}}
         {{-- ============================================================ --}}
-        <div class="bg-[#f0f9f3] rounded-2xl border border-emerald-100 p-4 flex items-center space-x-3.5">
-            <div class="w-10 h-10 rounded-full bg-[#bbf7d0] text-emerald-800 flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                </svg>
+        @php
+            $isFinished = in_array($ticket->status, ['resolved', 'closed']);
+        @endphp
+
+        @if($isFinished)
+            <div class="bg-[#f0f9f3] rounded-2xl border border-emerald-100 p-4 flex items-center space-x-3.5">
+                <div class="w-10 h-10 rounded-full bg-[#bbf7d0] text-emerald-800 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="font-black text-sm text-[#1a3c2e]">Perbaikan telah selesai</h3>
+                    <p class="text-xs text-gray-500 mt-0.5">Menunggu konfirmasi dari pemohon</p>
+                </div>
             </div>
-            <div>
-                <h3 class="font-black text-sm text-[#1a3c2e]">Perbaikan telah selesai</h3>
-                <p class="text-xs text-gray-500 mt-0.5">Menunggu konfirmasi dari pemohon</p>
+        @else
+            <div class="bg-amber-50 rounded-2xl border border-amber-200 p-4 flex items-center space-x-3.5">
+                <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3 class="font-black text-sm text-amber-950">
+                        @if($ticket->status === 'open')
+                            Tiket Masih Dalam Antrean
+                        @elseif($ticket->status === 'pending')
+                            Pekerjaan Ditunda Sementara (Pending)
+                        @else
+                            Perbaikan Sedang Berlangsung
+                        @endif
+                    </h3>
+                    <p class="text-xs text-amber-700 mt-0.5">
+                        @if($ticket->status === 'open')
+                            Menunggu klaim atau penugasan dari teknisi R&amp;M.
+                        @elseif($ticket->status === 'pending')
+                            {{ $ticket->pending_reason ?? 'Menunggu ketersediaan suku cadang/akses mesin.' }}
+                        @else
+                            Teknisi sedang melakukan pemeriksaan &amp; tindakan perbaikan.
+                        @endif
+                    </p>
+                </div>
             </div>
-        </div>
+        @endif
 
         {{-- ============================================================ --}}
         {{-- CARD 2: LAPORAN HASIL PERBAIKAN --}}
@@ -59,10 +93,12 @@
             $tech = $ticket->repairReport?->technician ?? ($ticket->activeAssignment?->technician ?? $ticket->assignments->first()?->technician);
             $actionText = $ticket->repairReport?->action_taken
                 ?: ($ticket->repairReport?->findings_analysis
-                ?: 'Seal pompa telah diganti dan sambungan diperiksa ulang. Uji fungsi berjalan normal serta tidak ditemukan kebocoran.');
+                ?: ($isFinished
+                    ? 'Seal pompa telah diganti dan sambungan diperiksa ulang. Uji fungsi berjalan normal serta tidak ditemukan kebocoran.'
+                    : 'Teknisi sedang menangani kendala mesin ini. Laporan tindakan dan bukti foto akan muncul di sini setelah pekerjaan selesai diserahkan.'));
             $completedAt = $ticket->resolved_at
                 ?: ($ticket->repairReport?->finished_at
-                ?: $ticket->updated_at);
+                ?: null);
         @endphp
         <div class="bg-white rounded-2xl border border-gray-200/80 shadow-xs p-5 space-y-3.5">
             {{-- Top Row --}}
@@ -70,8 +106,8 @@
                 <span class="text-xs font-black text-gray-800 tracking-wide uppercase">
                     {{ $ticket->ticket_number }}
                 </span>
-                <span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider bg-[#bbf7d0] text-emerald-900">
-                    {{ strtoupper($ticket->status === 'open' ? 'RESOLVED' : $ticket->status) }}
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-wider {{ $isFinished ? 'bg-[#bbf7d0] text-emerald-900' : 'bg-amber-100 text-amber-900' }}">
+                    {{ strtoupper($ticket->status === 'open' ? 'OPEN' : $ticket->status) }}
                 </span>
             </div>
 
@@ -97,15 +133,15 @@
                 {{-- 2 Columns Metadata --}}
                 <div class="grid grid-cols-2 gap-4 pt-1">
                     <div>
-                        <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">SELESAI PADA</span>
+                        <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">WAKTU SELESAI</span>
                         <span class="text-xs font-bold text-gray-800 mt-0.5 block">
-                            {{ $completedAt->format('d M Y · H.i') }}
+                            {{ $completedAt ? $completedAt->format('d M Y · H.i') : 'Sedang Dikerjakan' }}
                         </span>
                     </div>
                     <div>
                         <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">DIKERJAKAN OLEH</span>
                         <span class="text-xs font-bold text-gray-800 mt-0.5 block">
-                            {{ $tech?->name ?? 'Andi Pratama' }} &middot; R&M
+                            {{ $tech?->name ?? 'Tim R&M' }} &middot; {{ $tech?->department?->name ?? 'Mechanical' }}
                         </span>
                     </div>
                 </div>
@@ -169,6 +205,38 @@
                         <p class="text-xs text-gray-700 italic mt-1 bg-white p-2.5 rounded-xl border border-emerald-100">"{{ $ticket->feedback->notes }}"</p>
                     @endif
                     <p class="text-[11px] text-gray-500 pt-1">Feedback Anda telah tersimpan pada sistem.</p>
+                </div>
+            @elseif(! $isFinished)
+                {{-- Disabled / Locked state when technician hasn't finished --}}
+                <div class="p-6 bg-gray-50 rounded-2xl border border-dashed border-gray-200 text-center space-y-3">
+                    <div class="flex items-center justify-center space-x-2 text-gray-300 opacity-60">
+                        @for($i = 1; $i <= 5; $i++)
+                            <svg class="w-8 h-8 fill-gray-100 stroke-gray-300" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+                            </svg>
+                        @endfor
+                    </div>
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 mb-1">
+                            <span>🔒</span>
+                            <span>Rating Belum Tersedia</span>
+                        </span>
+                        <p class="text-xs text-gray-700 font-bold mt-1">
+                            Teknisi belum menyelesaikan proses perbaikan mesin ini.
+                        </p>
+                        <p class="text-[11px] text-gray-500 max-w-sm mx-auto mt-0.5 leading-relaxed">
+                            Form penilaian bintang dan ulasan otomatis dapat diakses setelah teknisi menyelesaikan perbaikan dan status tiket menjadi <strong class="text-emerald-700">RESOLVED</strong>.
+                        </p>
+                    </div>
+                    <div class="pt-1">
+                        <a href="{{ route('tickets.track', $ticket) }}"
+                           class="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-200 hover:bg-gray-100 text-xs font-bold text-gray-700 rounded-xl transition shadow-2xs">
+                            <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                            </svg>
+                            <span>Kembali ke Pantau Status</span>
+                        </a>
+                    </div>
                 </div>
             @else
                 {{-- Form to Submit Feedback --}}

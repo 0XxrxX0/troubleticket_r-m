@@ -585,6 +585,11 @@ class TicketController extends Controller
             abort(403, 'Hanya pelapor tiket atau Admin yang dapat mengonfirmasi penutupan tiket.');
         }
 
+        // Prevent rating if technician has not resolved the ticket
+        if ($ticket->status !== 'resolved') {
+            return back()->with('error', 'Perbaikan belum selesai. Rating hanya dapat diberikan setelah teknisi menyelesaikan perbaikan (status: Resolved).');
+        }
+
         $request->validate([
             'rating' => 'required|integer|min:1|max:5',
             'notes' => 'nullable|string',

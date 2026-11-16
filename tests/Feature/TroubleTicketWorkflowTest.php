@@ -435,4 +435,41 @@ class TroubleTicketWorkflowTest extends TestCase
         $ticket->refresh();
         $this->assertEquals('closed', $ticket->status);
     }
+
+    public function test_user_cannot_rate_when_ticket_is_not_resolved(): void
+    {
+        $ticket = Ticket::create([
+            'ticket_number' => 'TRB-TEST-0100',
+            'created_by' => $this->operator->id,
+            'reporter_id' => $this->operator->id,
+            'machine_id' => $this->machine->id,
+            'problem_category_id' => $this->category->id,
+            'priority' => 'high',
+            'status' => 'in_progress',
+            'description' => 'Motor fan bergetar abnormal.',
+        ]);
+
+        // Feedback page should show locked notice
+        $response = $this->get(route('tickets.feedback', $ticket));
+        $response->assertOk();
+        $response->assertSee('Perbaikan Sedang Berlangsung');
+        $response->assertSee('Rating Belum Tersedia');
+        $response->assertDontSee('Kirim Feedback');
+
+        // Attempting to post rating directly should fail and redirect back
+        $postResponse = $this->from(route('tickets.feedback', $ticket))->post(route('tickets.close', $ticket), [
+            'rating' => 5,
+            'notes' => 'Mencoba memberi rating sebelum selesai.',
+            'from_public' => 1,
+        ]);
+
+        $postResponse->assertRedirect(route('tickets.feedback', $ticket));
+        $postResponse->assertSessionHas('error');
+
+        $ticket->refresh();
+        $this->assertEquals('in_progress', $ticket->status);
+        $this->assertDatabaseMissing('ticket_feedbacks', [
+            'ticket_id' => $ticket->id,
+        ]);
+    }
 }
