@@ -336,4 +336,57 @@ class TroubleTicketWorkflowTest extends TestCase
         $response->assertSee('Data Mesin');
         $response->assertSee('Data Teknisi');
     }
+
+    public function test_public_user_can_access_ticket_creation_form_without_login_via_qr(): void
+    {
+        $response = $this->get(route('tickets.create', ['machine_id' => $this->machine->id]));
+        $response->assertOk();
+        $response->assertViewIs('tickets.public_create');
+        $response->assertViewHas(['machines', 'categories', 'plants', 'departments', 'employees']);
+        $response->assertSee('Pengajuan Trouble Ticket');
+        $response->assertSee('Ketik nama atau NIK karyawan');
+        $response->assertSee($this->machine->asset_code);
+        // Ensure no sidebar / dashboard / logout drawer is present
+        $response->assertDontSee('OPERATOR PORTAL');
+        $response->assertDontSee('ADMIN CONSOLE');
+        $response->assertDontSee('Keluar');
+    }
+
+    public function test_public_guest_can_submit_trouble_ticket_selecting_employee_from_database(): void
+    {
+        $response = $this->post(route('tickets.store'), [
+            'machine_id' => $this->machine->id,
+            'problem_category_id' => $this->category->id,
+            'problem_type' => 'Gangguan Mesin (Breakdown)',
+            'priority' => 'high',
+            'description' => 'Suara berderit kencang pada bearing spindle utama mesin.',
+            'reporter_id' => $this->operator->id,
+            'captcha_expected' => '1234',
+            'captcha_input' => '1234',
+        ]);
+
+        $response->assertRedirect(route('tickets.create'));
+        $response->assertSessionHas('created_ticket');
+
+        $this->assertDatabaseHas('tickets', [
+            'machine_id' => $this->machine->id,
+            'reporter_id' => $this->operator->id,
+            'created_by' => $this->operator->id,
+            'priority' => 'high',
+            'status' => 'open',
+        ]);
+    }
+
+    public function test_public_guest_submission_fails_if_reporter_not_in_database(): void
+    {
+        $response = $this->post(route('tickets.store'), [
+            'machine_id' => $this->machine->id,
+            'problem_category_id' => $this->category->id,
+            'priority' => 'medium',
+            'description' => 'Ada kebocoran oli pelumas hidrolik di bagian bawah mesin.',
+            'reporter_id' => 999999, // non-existent user
+        ]);
+
+        $response->assertSessionHasErrors(['reporter_id']);
+    }
 }

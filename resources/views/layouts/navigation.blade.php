@@ -139,7 +139,7 @@
 
             @if(!Auth::user()->isTechnician())
                 <x-responsive-nav-link :href="route('tickets.create')" :active="request()->routeIs('tickets.create')">
-                    {{ __('+ Buat Tiket Baru') }}
+                    {{ __('Buat Tiket Baru') }}
                 </x-responsive-nav-link>
             @endif
 

@@ -26,10 +26,10 @@
                     <div x-show="open" @click.away="open = false" x-cloak
                          class="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-lg border border-gray-100 py-1.5 z-50 text-xs">
                         <a href="{{ route('machines.create') }}" class="flex items-center px-4 py-2 text-gray-700 hover:bg-emerald-50 hover:text-emerald-700 font-medium">
-                            + Tambah Mesin Baru
+                            Tambah Mesin Baru
                         </a>
                         <a href="{{ route('users.create') }}" class="flex items-center px-4 py-2 text-gray-700 hover:bg-emerald-50 hover:text-emerald-700 font-medium">
-                            + Tambah Pengguna / Teknisi
+                            Tambah Pengguna / Teknisi
                         </a>
                     </div>
                 </div>

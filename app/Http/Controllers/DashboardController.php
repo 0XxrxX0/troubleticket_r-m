@@ -21,7 +21,7 @@ class DashboardController extends Controller
         } elseif ($user->isTechnician()) {
             return $this->technicianDashboard($request);
         } else {
-            return $this->operatorDashboard($request);
+            return redirect()->route('tickets.create');
         }
     }
 

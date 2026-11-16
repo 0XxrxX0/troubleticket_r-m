@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\Department;
 use App\Models\Machine;
 use App\Models\Plant;
 use App\Models\ProblemCategory;
@@ -114,7 +115,7 @@ class TicketController extends Controller
     public function create(Request $request)
     {
         $user = auth()->user();
-        if ($user->isTechnician()) {
+        if ($user && $user->isTechnician()) {
             abort(403, 'Teknisi tidak memiliki hak akses membuat tiket baru.');
         }
 
@@ -123,21 +124,59 @@ class TicketController extends Controller
         $categories = ProblemCategory::where('is_active', true)->get();
         $plants = Plant::where('is_active', true)->get();
         $departments = Department::all();
-        $operators = $user->isAdmin() ? User::where('role', 'operator')->where('is_active', true)->get() : collect();
-        $technicians = $user->isAdmin() ? User::where('role', 'technician')->where('is_active', true)->get() : collect();
+        $operators = ($user && $user->isAdmin()) ? User::where('role', 'operator')->where('is_active', true)->get() : collect();
+        $technicians = ($user && $user->isAdmin()) ? User::where('role', 'technician')->where('is_active', true)->get() : collect();
 
-        if ($user->isAdmin()) {
+        // If authenticated admin and not explicitly requesting public form (?public=1), show full admin 2-column view
+        if ($user && $user->isAdmin() && !$request->has('public')) {
             return view('tickets.create', compact('machines', 'categories', 'operators', 'technicians', 'preselectedMachineId'));
         }
 
-        return view('dashboards.operator', compact('machines', 'categories', 'plants', 'departments', 'preselectedMachineId'));
+        // For public scan QR / guest user / operator: return standalone public form with employee autocomplete
+        $employees = User::where('is_active', true)
+            ->with(['plant', 'department'])
+            ->orderBy('name')
+            ->get()
+            ->map(function ($u) {
+                return [
+                    'id' => $u->id,
+                    'name' => $u->name,
+                    'nik' => $u->nik ?? '',
+                    'role' => $u->role,
+                    'plant_id' => $u->plant_id,
+                    'plant_name' => $u->plant?->name ?? '',
+                    'department_id' => $u->department_id,
+                    'department_name' => $u->department?->name ?? '',
+                ];
+            });
+
+        return view('tickets.public_create', compact(
+            'machines',
+            'categories',
+            'plants',
+            'departments',
+            'preselectedMachineId',
+            'employees'
+        ));
     }
 
     public function store(Request $request)
     {
         $user = auth()->user();
-        if ($user->isTechnician()) {
+        if ($user && $user->isTechnician()) {
             abort(403, 'Teknisi tidak memiliki hak akses membuat tiket baru.');
+        }
+
+        // Validate captcha if sent from public form
+        if ($request->filled('captcha_expected')) {
+            $captchaInput = str_replace(' ', '', trim((string) $request->captcha_input));
+            $captchaExpected = str_replace(' ', '', trim((string) $request->captcha_expected));
+
+            if ($captchaInput === '' || $captchaInput !== $captchaExpected) {
+                return back()->withInput()->withErrors([
+                    'captcha_input' => 'Kode verifikasi keamanan salah. Silakan coba lagi.',
+                ]);
+            }
         }
 
         $request->validate([
@@ -145,30 +184,40 @@ class TicketController extends Controller
             'problem_category_id' => 'required|exists:problem_categories,id',
             'priority' => 'required|in:low,medium,high,critical',
             'description' => 'required|string|min:10',
-            'reporter_id' => 'nullable|exists:users,id',
+            'reporter_id' => $user ? 'nullable|exists:users,id' : 'required|exists:users,id',
             'initial_technician_id' => 'nullable|exists:users,id',
-            'damage_photos.*' => 'nullable|image|max:5120', // max 5MB per file
+            'damage_photos.*' => 'nullable|image|max:10240', // max 10MB per file
         ], [
+            'reporter_id.required' => 'Pilih nama karyawan pemohon dari database perusahaan.',
+            'reporter_id.exists' => 'Data karyawan pemohon tidak valid.',
             'machine_id.required' => 'Pilih mesin yang mengalami gangguan.',
             'problem_category_id.required' => 'Pilih kategori masalah kerusakan.',
             'description.min' => 'Deskripsi gangguan minimal 10 karakter.',
         ]);
 
-        $reporterId = $user->isAdmin() && $request->filled('reporter_id')
-            ? $request->reporter_id
-            : $user->id;
+        $reporterId = $request->filled('reporter_id')
+            ? (int) $request->reporter_id
+            : ($user ? $user->id : null);
+
+        if (!$reporterId) {
+            return back()->withInput()->withErrors([
+                'reporter_id' => 'Pilih nama karyawan pemohon dari database perusahaan.',
+            ]);
+        }
+
+        $creatorId = $user ? $user->id : $reporterId;
 
         $description = $request->description;
         if ($request->filled('problem_type') && !str_contains($description, $request->problem_type)) {
             $description = "[Jenis: {$request->problem_type}]\n" . $description;
         }
 
-        $ticket = DB::transaction(function () use ($request, $user, $reporterId, $description) {
+        $ticket = DB::transaction(function () use ($request, $user, $creatorId, $reporterId, $description) {
             $ticketNumber = Ticket::generateTicketNumber();
 
             $ticket = Ticket::create([
                 'ticket_number' => $ticketNumber,
-                'created_by' => $user->id,
+                'created_by' => $creatorId,
                 'reporter_id' => $reporterId,
                 'machine_id' => $request->machine_id,
                 'problem_category_id' => $request->problem_category_id,
@@ -180,11 +229,13 @@ class TicketController extends Controller
             // Status History
             TicketStatusHistory::create([
                 'ticket_id' => $ticket->id,
-                'changed_by' => $user->id,
+                'changed_by' => $creatorId,
                 'from_status' => 'none',
                 'to_status' => 'open',
                 'reason' => 'Tiket baru dibuat',
-                'notes' => $user->isAdmin() ? "Dibuat oleh Admin atas nama pelapor" : "Diajukan langsung oleh Operator",
+                'notes' => ($user && $user->isAdmin())
+                    ? "Dibuat oleh Admin atas nama pelapor"
+                    : "Diajukan via portal pelaporan trouble ticket (QR / Form)",
             ]);
 
             // Attach damage photos
@@ -198,13 +249,13 @@ class TicketController extends Controller
                         'file_name' => $photo->getClientOriginalName(),
                         'mime_type' => $photo->getClientMimeType(),
                         'file_size' => $photo->getSize(),
-                        'uploaded_by' => $user->id,
+                        'uploaded_by' => $creatorId,
                     ]);
                 }
             }
 
             // Optional direct assign by Admin
-            if ($user->isAdmin() && $request->filled('initial_technician_id')) {
+            if ($user && $user->isAdmin() && $request->filled('initial_technician_id')) {
                 TicketAssignment::create([
                     'ticket_id' => $ticket->id,
                     'technician_id' => $request->initial_technician_id,
@@ -217,12 +268,44 @@ class TicketController extends Controller
             }
 
             // Audit log
-            AuditLog::log('create_ticket', $ticket, null, $ticket->toArray(), 'Pembuatan tiket trouble baru');
+            AuditLog::create([
+                'user_id' => $creatorId,
+                'action' => 'create_ticket',
+                'auditable_type' => Ticket::class,
+                'auditable_id' => $ticket->id,
+                'old_values' => null,
+                'new_values' => $ticket->toArray(),
+                'reason' => 'Pembuatan tiket trouble baru',
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
+                'created_at' => now(),
+            ]);
 
             return $ticket;
         });
 
-        return redirect()->route('tickets.show', $ticket)->with('success', "Tiket {$ticket->ticket_number} berhasil dibuat!");
+        // If submitted by authenticated user from admin console, redirect to ticket detail
+        if ($user && $user->isAdmin() && !$request->has('from_public')) {
+            return redirect()->route('tickets.show', $ticket)->with('success', "Tiket {$ticket->ticket_number} berhasil dibuat!");
+        }
+
+        // For public reporting (guest or operator): redirect back to tickets.create with flash confirmation receipt
+        $ticket->load(['machine.plant', 'reporter.department']);
+
+        return redirect()->route('tickets.create')->with([
+            'success' => "Tiket {$ticket->ticket_number} berhasil diajukan!",
+            'created_ticket' => [
+                'ticket_number' => $ticket->ticket_number,
+                'machine_name' => $ticket->machine->name ?? 'Mesin Pabrik',
+                'machine_code' => $ticket->machine->asset_code ?? '-',
+                'plant_name' => $ticket->machine->plant?->name ?? ($ticket->reporter?->plant?->name ?? 'Plant'),
+                'department_name' => $ticket->machine->department?->name ?? ($ticket->reporter?->department?->name ?? 'Umum'),
+                'reporter_name' => $ticket->reporter->name ?? 'Karyawan',
+                'priority' => strtoupper($ticket->priority),
+                'created_at' => $ticket->created_at->format('d M Y, H:i'),
+                'description' => $ticket->description,
+            ],
+        ]);
     }
 
     public function show(Ticket $ticket)

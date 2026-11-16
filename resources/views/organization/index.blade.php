@@ -75,7 +75,7 @@
             <!-- Form Tambah Plant -->
             <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs h-fit space-y-4">
                 <h3 class="text-xs font-bold text-gray-700 uppercase tracking-wider border-b border-gray-100 pb-2">
-                    + Tambah Plant Baru
+                    Tambah Plant Baru
                 </h3>
                 <form method="POST" action="{{ route('organization.plants.store') }}" class="space-y-3">
                     @csrf
@@ -147,7 +147,7 @@
             <!-- Form Tambah Departemen -->
             <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs h-fit space-y-4">
                 <h3 class="text-xs font-bold text-gray-700 uppercase tracking-wider border-b border-gray-100 pb-2">
-                    + Tambah Departemen Baru
+                    Tambah Departemen Baru
                 </h3>
                 <form method="POST" action="{{ route('organization.departments.store') }}" class="space-y-3">
                     @csrf
@@ -217,7 +217,7 @@
             <!-- Form Tambah Problem Category -->
             <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs h-fit space-y-4">
                 <h3 class="text-xs font-bold text-gray-700 uppercase tracking-wider border-b border-gray-100 pb-2">
-                    + Tambah Kategori Kerusakan Baru
+                    Tambah Kategori Kerusakan Baru
                 </h3>
                 <form method="POST" action="{{ route('organization.categories.store') }}" class="space-y-3">
                     @csrf

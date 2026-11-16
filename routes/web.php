@@ -10,8 +10,18 @@ use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return redirect()->route('dashboard');
+    if (auth()->check()) {
+        $user = auth()->user();
+        if ($user->isAdmin() || $user->isTechnician()) {
+            return redirect()->route('dashboard');
+        }
+    }
+    return redirect()->route('tickets.create');
 });
+
+// Public Trouble Ticket Reporting (Scan QR / Operator form - no login required)
+Route::get('/tickets/create', [TicketController::class, 'create'])->name('tickets.create');
+Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
 
 Route::middleware('auth')->group(function () {
     // Dynamic Role-based Dashboard
@@ -19,9 +29,7 @@ Route::middleware('auth')->group(function () {
 
     // Tickets Lifecycle Management
     Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
-    Route::get('/tickets/create', [TicketController::class, 'create'])->name('tickets.create');
     Route::get('/tickets/manage', [TicketController::class, 'manage'])->name('tickets.manage');
-    Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
     Route::get('/tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show');
     Route::post('/tickets/{ticket}/claim', [TicketController::class, 'claim'])->name('tickets.claim');
     Route::post('/tickets/{ticket}/status', [TicketController::class, 'updateStatus'])->name('tickets.update-status');
