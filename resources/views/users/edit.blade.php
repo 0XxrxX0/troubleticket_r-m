@@ -7,8 +7,8 @@
                 <h1 class="text-xl font-black text-gray-900 tracking-tight">Kelola Akun Pengguna</h1>
                 <p class="text-xs text-gray-500 mt-0.5">{{ $user->name }} &bull; NIK: {{ $user->nik ?? '-' }} &bull; Role: {{ strtoupper($user->role) }}</p>
             </div>
-            <a href="{{ route('users.index') }}" class="inline-flex items-center px-3 py-1.5 bg-white border border-gray-200 text-xs font-semibold text-gray-600 rounded-lg hover:bg-gray-50 transition">
-                &larr; Kembali ke Daftar Akun
+            <a href="{{ route('machines.index', ['tab' => $user->role === 'technician' ? 'teknisi' : 'pengguna']) }}" class="inline-flex items-center px-3 py-1.5 bg-white border border-gray-200 text-xs font-semibold text-gray-600 rounded-lg hover:bg-gray-50 transition">
+                &larr; Kembali ke Data Master
             </a>
         </div>
 

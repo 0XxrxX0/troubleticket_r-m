@@ -16,55 +16,7 @@ class UserController extends Controller
     {
         $this->authorizeAdmin();
 
-        $query = User::with(['plant', 'department'])->withCount(['reportedTickets', 'assignments']);
-
-        if ($request->filled('role')) {
-            $query->where('role', $request->role);
-        }
-
-        if ($request->filled('plant_id')) {
-            $query->where('plant_id', $request->plant_id);
-        }
-
-        if ($request->filled('status')) {
-            if ($request->status === 'active') {
-                $query->where('is_active', true);
-            } elseif ($request->status === 'inactive') {
-                $query->where('is_active', false);
-            }
-        }
-
-        if ($request->filled('search')) {
-            $s = $request->search;
-            $query->where(function ($q) use ($s) {
-                $q->where('name', 'LIKE', "%{$s}%")
-                  ->orWhere('nik', 'LIKE', "%{$s}%")
-                  ->orWhere('username', 'LIKE', "%{$s}%")
-                  ->orWhere('email', 'LIKE', "%{$s}%");
-            });
-        }
-
-        $allFilteredUsers = (clone $query)->latest()->get();
-        $technicians = $allFilteredUsers->where('role', 'technician');
-        $operators = $allFilteredUsers->where('role', 'operator');
-        $admins = $allFilteredUsers->where('role', 'admin');
-
-        $users = $query->paginate(15)->withQueryString();
-        $plants = Plant::where('is_active', true)->get();
-
-        $stats = [
-            'total' => User::count(),
-            'admin' => User::where('role', 'admin')->count(),
-            'technician' => User::where('role', 'technician')->count(),
-            'technicians_total' => User::where('role', 'technician')->count(),
-            'technicians_active' => User::where('role', 'technician')->where('is_active', true)->count(),
-            'technicians_inactive' => User::where('role', 'technician')->where('is_active', false)->count(),
-            'operator' => User::where('role', 'operator')->count(),
-            'operators' => User::where('role', 'operator')->count(),
-            'inactive' => User::where('is_active', false)->count(),
-        ];
-
-        return view('users.index', compact('users', 'technicians', 'operators', 'admins', 'stats', 'plants'));
+        return app(MachineController::class)->index($request);
     }
 
     public function create()
@@ -107,7 +59,8 @@ class UserController extends Controller
 
         AuditLog::log('create_user', $user, null, ['nik' => $user->nik, 'name' => $user->name, 'role' => $user->role], 'Penambahan akun pengguna baru');
 
-        return redirect()->route('users.index')->with('success', "Pengguna {$user->name} berhasil ditambahkan!");
+        $tab = $user->role === 'technician' ? 'teknisi' : 'pengguna';
+        return redirect()->route('machines.index', ['tab' => $tab])->with('success', "Pengguna {$user->name} berhasil ditambahkan!");
     }
 
     public function edit(User $user)
@@ -156,7 +109,8 @@ class UserController extends Controller
 
         AuditLog::log('update_user', $user, $old, $data, 'Pembaruan data pengguna');
 
-        return redirect()->route('users.index')->with('success', "Akun {$user->name} berhasil diperbarui!");
+        $tab = $user->role === 'technician' ? 'teknisi' : 'pengguna';
+        return redirect()->route('machines.index', ['tab' => $tab])->with('success', "Akun {$user->name} berhasil diperbarui!");
     }
 
     private function authorizeAdmin()

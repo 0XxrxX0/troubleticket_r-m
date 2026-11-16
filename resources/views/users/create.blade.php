@@ -7,8 +7,8 @@
                 <h1 class="text-xl font-black text-gray-900 tracking-tight">Tambah Pengguna Baru</h1>
                 <p class="text-xs text-gray-500 mt-0.5">Buat akun untuk Operator, Teknisi R&M, atau Administrator</p>
             </div>
-            <a href="{{ route('users.index') }}" class="inline-flex items-center px-3 py-1.5 bg-white border border-gray-200 text-xs font-semibold text-gray-600 rounded-lg hover:bg-gray-50 transition">
-                &larr; Kembali ke Daftar Akun
+            <a href="{{ route('machines.index', ['tab' => request('role') === 'technician' ? 'teknisi' : 'pengguna']) }}" class="inline-flex items-center px-3 py-1.5 bg-white border border-gray-200 text-xs font-semibold text-gray-600 rounded-lg hover:bg-gray-50 transition">
+                &larr; Kembali ke Data Master
             </a>
         </div>
 

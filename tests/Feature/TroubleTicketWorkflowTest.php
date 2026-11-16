@@ -331,10 +331,23 @@ class TroubleTicketWorkflowTest extends TestCase
     {
         $response = $this->actingAs($this->admin)->get(route('machines.index'));
         $response->assertOk();
-        $response->assertViewHas(['machines', 'plants', 'technicians']);
+        $response->assertViewHas(['machines', 'plants', 'technicians', 'operators']);
         $response->assertSee('Manajemen Data Master');
         $response->assertSee('Data Mesin');
+        $response->assertSee('Data Pengguna');
         $response->assertSee('Data Teknisi');
+        // Ensure "Pengguna & Teknisi" is removed from the sidebar navigation
+        $response->assertDontSee('Pengguna &amp; Teknisi', false);
+
+        // Test viewing Data Pengguna tab
+        $userTabResponse = $this->actingAs($this->admin)->get(route('machines.index', ['tab' => 'pengguna']));
+        $userTabResponse->assertOk();
+        $userTabResponse->assertSee($this->operator->name);
+
+        // Test viewing Data Teknisi tab
+        $techTabResponse = $this->actingAs($this->admin)->get(route('machines.index', ['tab' => 'teknisi']));
+        $techTabResponse->assertOk();
+        $techTabResponse->assertSee($this->technician1->name);
     }
 
     public function test_public_user_can_access_ticket_creation_form_without_login_via_qr(): void
