@@ -90,34 +90,19 @@
                         <h2 class="text-sm font-bold text-gray-900">Data Mesin</h2>
                         <p class="text-[11px] text-gray-400 mt-0.5">Daftar aset dan status kesiapan operasional</p>
                     </div>
-                    <div class="flex items-center gap-2 flex-wrap">
+                    <div class="flex items-center gap-2.5 shrink-0">
                         <a href="{{ route('machines.create') }}"
-                           class="inline-flex items-center px-3.5 py-1.5 bg-[#00873e] hover:bg-[#007335] text-white text-xs font-bold rounded-lg shadow-xs transition">
+                           class="inline-flex items-center px-3.5 py-1.5 bg-[#00873e] hover:bg-[#007335] text-white text-xs font-bold rounded-lg shadow-xs transition whitespace-nowrap">
                             <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                             Tambah Mesin
                         </a>
 
-                        <form method="GET" action="{{ route('machines.index') }}" class="flex items-center gap-2 flex-wrap">
+                        <form method="GET" action="{{ route('machines.index') }}" class="relative">
                             <input type="hidden" name="tab" value="mesin">
-                            <div class="relative">
-                                <svg class="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                                <input type="text" name="search" value="{{ request('tab') === 'mesin' ? request('search') : '' }}"
-                                       placeholder="Cari ID / nama mesin..."
-                                       class="pl-8 pr-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 w-48 sm:w-56 bg-white placeholder-gray-400">
-                            </div>
-
-                            <select name="plant_id" onchange="this.form.submit()" class="py-1.5 px-2.5 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 bg-white text-gray-700">
-                                <option value="">Semua Plant ▾</option>
-                                @foreach($plants as $p)
-                                    <option value="{{ $p->id }}" {{ (request('tab') === 'mesin' && request('plant_id') == $p->id) ? 'selected' : '' }}>{{ $p->name }}</option>
-                                @endforeach
-                            </select>
-
-                            @if(request('tab') === 'mesin' && (request('search') || request('plant_id') || request('status')))
-                                <a href="{{ route('machines.index', ['tab' => 'mesin']) }}" class="text-xs text-gray-400 hover:text-gray-600 px-1 py-1">
-                                    &times; Reset
-                                </a>
-                            @endif
+                            <svg class="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            <input type="text" name="search" value="{{ request('tab') === 'mesin' ? request('search') : '' }}"
+                                   placeholder="Cari ID / nama mesin..."
+                                   class="pl-8 pr-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 w-52 sm:w-60 bg-white placeholder-gray-400">
                         </form>
                     </div>
                 </div>
@@ -199,42 +184,21 @@
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <h2 class="text-sm font-bold text-gray-900">Data Pengguna</h2>
-                        <p class="text-[11px] text-gray-400 mt-0.5">Kelola akun operator pelapor kerusakan dan akun staf (Akun User / Operator)</p>
+                        <p class="text-[11px] text-gray-400 mt-0.5">Daftar akun operator dan staf pelapor kerusakan</p>
                     </div>
-                    <div class="flex items-center gap-2 flex-wrap">
+                    <div class="flex items-center gap-2.5 shrink-0">
                         <a href="{{ route('users.create', ['role' => 'operator']) }}"
-                           class="inline-flex items-center px-3.5 py-1.5 bg-[#00873e] hover:bg-[#007335] text-white text-xs font-bold rounded-lg shadow-xs transition">
+                           class="inline-flex items-center px-3.5 py-1.5 bg-[#00873e] hover:bg-[#007335] text-white text-xs font-bold rounded-lg shadow-xs transition whitespace-nowrap">
                             <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                             Tambah Pengguna
                         </a>
 
-                        <form method="GET" action="{{ route('machines.index') }}" class="flex items-center gap-2 flex-wrap">
+                        <form method="GET" action="{{ route('machines.index') }}" class="relative">
                             <input type="hidden" name="tab" value="pengguna">
-                            <div class="relative">
-                                <svg class="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                                <input type="text" name="search_user" value="{{ request('search_user') ?? (request('tab') === 'pengguna' ? request('search') : '') }}"
-                                       placeholder="Cari nama / NIK / username..."
-                                       class="pl-8 pr-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 w-48 sm:w-56 bg-white placeholder-gray-400">
-                            </div>
-
-                            <select name="user_role" onchange="this.form.submit()" class="py-1.5 px-2.5 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 bg-white text-gray-700">
-                                <option value="">Semua Role ▾</option>
-                                <option value="operator" {{ request('user_role') === 'operator' || request('role') === 'operator' ? 'selected' : '' }}>Operator</option>
-                                <option value="admin" {{ request('user_role') === 'admin' || request('role') === 'admin' ? 'selected' : '' }}>Administrator</option>
-                            </select>
-
-                            <select name="user_plant_id" onchange="this.form.submit()" class="py-1.5 px-2.5 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 bg-white text-gray-700">
-                                <option value="">Semua Plant ▾</option>
-                                @foreach($plants as $p)
-                                    <option value="{{ $p->id }}" {{ (request('user_plant_id') == $p->id) ? 'selected' : '' }}>{{ $p->name }}</option>
-                                @endforeach
-                            </select>
-
-                            @if(request('search_user') || request('user_role') || request('user_plant_id'))
-                                <a href="{{ route('machines.index', ['tab' => 'pengguna']) }}" class="text-xs text-gray-400 hover:text-gray-600 px-1 py-1">
-                                    &times; Reset
-                                </a>
-                            @endif
+                            <svg class="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            <input type="text" name="search_user" value="{{ request('search_user') ?? (request('tab') === 'pengguna' ? request('search') : '') }}"
+                                   placeholder="Cari nama / NIK..."
+                                   class="pl-8 pr-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 w-52 sm:w-60 bg-white placeholder-gray-400">
                         </form>
                     </div>
                 </div>
@@ -305,7 +269,7 @@
                 {{-- Footer Info --}}
                 <div class="pt-1">
                     <span class="text-[11px] text-gray-400">
-                        Menampilkan {{ $operators->count() }} akun pengguna &amp; operator terdaftar
+                        Menampilkan {{ $operators->count() }} Akun User / Operator terdaftar
                     </span>
                 </div>
             </div>
@@ -320,36 +284,21 @@
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <h2 class="text-sm font-bold text-gray-900">Data Teknisi R&amp;M</h2>
-                        <p class="text-[11px] text-gray-400 mt-0.5">Daftar personel teknisi Repair &amp; Maintenance yang menangani perbaikan (Akun Teknisi R&amp;M)</p>
+                        <p class="text-[11px] text-gray-400 mt-0.5">Daftar personel teknisi Repair &amp; Maintenance</p>
                     </div>
-                    <div class="flex items-center gap-2 flex-wrap">
+                    <div class="flex items-center gap-2.5 shrink-0">
                         <a href="{{ route('users.create', ['role' => 'technician']) }}"
-                           class="inline-flex items-center px-3.5 py-1.5 bg-[#00873e] hover:bg-[#007335] text-white text-xs font-bold rounded-lg shadow-xs transition">
+                           class="inline-flex items-center px-3.5 py-1.5 bg-[#00873e] hover:bg-[#007335] text-white text-xs font-bold rounded-lg shadow-xs transition whitespace-nowrap">
                             <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                             Tambah Teknisi
                         </a>
 
-                        <form method="GET" action="{{ route('machines.index') }}" class="flex items-center gap-2 flex-wrap">
+                        <form method="GET" action="{{ route('machines.index') }}" class="relative">
                             <input type="hidden" name="tab" value="teknisi">
-                            <div class="relative">
-                                <svg class="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                                <input type="text" name="search_tech" value="{{ request('search_tech') ?? (request('tab') === 'teknisi' ? request('search') : '') }}"
-                                       placeholder="Cari nama teknisi / NIK..."
-                                       class="pl-8 pr-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 w-48 sm:w-56 bg-white placeholder-gray-400">
-                            </div>
-
-                            <select name="tech_plant_id" onchange="this.form.submit()" class="py-1.5 px-2.5 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 bg-white text-gray-700">
-                                <option value="">Semua Plant ▾</option>
-                                @foreach($plants as $p)
-                                    <option value="{{ $p->id }}" {{ (request('tech_plant_id') == $p->id) ? 'selected' : '' }}>{{ $p->name }}</option>
-                                @endforeach
-                            </select>
-
-                            @if(request('search_tech') || request('tech_plant_id'))
-                                <a href="{{ route('machines.index', ['tab' => 'teknisi']) }}" class="text-xs text-gray-400 hover:text-gray-600 px-1 py-1">
-                                    &times; Reset
-                                </a>
-                            @endif
+                            <svg class="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            <input type="text" name="search_tech" value="{{ request('search_tech') ?? (request('tab') === 'teknisi' ? request('search') : '') }}"
+                                   placeholder="Cari nama teknisi / NIK..."
+                                   class="pl-8 pr-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 w-52 sm:w-60 bg-white placeholder-gray-400">
                         </form>
                     </div>
                 </div>
@@ -417,7 +366,7 @@
                 {{-- Footer Info --}}
                 <div class="pt-1">
                     <span class="text-[11px] text-gray-400">
-                        Menampilkan {{ $technicians->count() }} personel teknisi terdaftar
+                        Menampilkan {{ $technicians->count() }} Akun Teknisi R&amp;M terdaftar
                     </span>
                 </div>
             </div>
