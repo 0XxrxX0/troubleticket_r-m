@@ -68,7 +68,15 @@
                     {{ strtoupper(substr(auth()->user()->name ?? 'T', 0, 2)) }}
                 </div>
                 <div>
-                    <span class="text-xs font-bold text-gray-900 block leading-tight">{{ auth()->user()->name ?? 'Teknisi' }}</span>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-bold text-gray-900 block leading-tight">{{ auth()->user()->name ?? 'Teknisi' }}</span>
+                        @if(!empty($averageRating))
+                            <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-amber-50 text-amber-700 border border-amber-200/80 rounded-md text-[10px] font-bold">
+                                <span>⭐</span>
+                                <span>{{ number_format($averageRating, 1) }}</span>
+                            </span>
+                        @endif
+                    </div>
                     <span class="text-[10px] text-gray-400">Teknisi Maintenance R&amp;M</span>
                 </div>
             </div>
@@ -130,14 +138,23 @@
     </div>
 
     {{-- ===== STAT CARDS (Riwayat) ===== --}}
-    <div x-show="activeTab === 'riwayat'" x-cloak class="grid grid-cols-2 gap-3 px-4 py-4 bg-white">
-        <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-xs">
-            <div class="text-3xl font-black" style="color:#00873e">{{ str_pad($totalCompletedAll, 2, '0', STR_PAD_LEFT) }}</div>
-            <div class="text-xs text-gray-500 mt-1">Total selesai</div>
+    <div x-show="activeTab === 'riwayat'" x-cloak class="grid grid-cols-3 gap-2.5 px-4 py-4 bg-white">
+        <div class="bg-white rounded-2xl border border-gray-200 p-3 text-center shadow-xs">
+            <div class="text-2xl font-black" style="color:#00873e">{{ str_pad($totalCompletedAll, 2, '0', STR_PAD_LEFT) }}</div>
+            <div class="text-[11px] text-gray-500 mt-0.5 leading-tight">Total selesai</div>
         </div>
-        <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-xs">
-            <div class="text-3xl font-black" style="color:#00873e">{{ str_pad($thisMonthCompletedCount, 2, '0', STR_PAD_LEFT) }}</div>
-            <div class="text-xs text-gray-500 mt-1">Bulan ini</div>
+        <div class="bg-white rounded-2xl border border-gray-200 p-3 text-center shadow-xs">
+            <div class="text-2xl font-black" style="color:#00873e">{{ str_pad($thisMonthCompletedCount, 2, '0', STR_PAD_LEFT) }}</div>
+            <div class="text-[11px] text-gray-500 mt-0.5 leading-tight">Bulan ini</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-amber-200/80 bg-amber-50/40 p-3 text-center shadow-xs">
+            <div class="text-2xl font-black text-amber-600 flex items-center justify-center gap-0.5">
+                <span class="text-lg">⭐</span>
+                <span>{{ !empty($averageRating) ? number_format($averageRating, 1) : '-' }}</span>
+            </div>
+            <div class="text-[11px] text-gray-500 mt-0.5 leading-tight">
+                {{ !empty($ratingCount) && $ratingCount > 0 ? $ratingCount . ' ulasan' : 'Rating kepuasan' }}
+            </div>
         </div>
     </div>
 
@@ -481,6 +498,39 @@
 
                     {{-- Completed time --}}
                     <p class="text-xs text-gray-400 mt-2">Selesai &middot; {{ $formattedDate }}</p>
+
+                    {{-- Rating & Feedback dari Operator / Pemohon --}}
+                    @if($ticket->feedback && $ticket->feedback->rating)
+                        <div class="mt-3 pt-2.5 border-t border-gray-100 bg-[#fefcf8] rounded-xl p-2.5 border border-amber-100">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-1">
+                                    <div class="flex text-amber-400">
+                                        @for($i = 1; $i <= 5; $i++)
+                                            <svg class="w-3.5 h-3.5 {{ $i <= $ticket->feedback->rating ? 'text-amber-400 fill-current' : 'text-gray-200' }}" viewBox="0 0 24 24">
+                                                <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+                                            </svg>
+                                        @endfor
+                                    </div>
+                                    <span class="text-xs font-black text-amber-900 ml-1">
+                                        {{ $ticket->feedback->rating }}.0
+                                    </span>
+                                </div>
+                                <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                                    Ulasan Pemohon
+                                </span>
+                            </div>
+                            @if($ticket->feedback->notes)
+                                <p class="text-xs text-gray-700 mt-1.5 italic bg-white rounded-lg p-2 border border-gray-100 leading-relaxed">
+                                    &ldquo;{{ $ticket->feedback->notes }}&rdquo;
+                                </p>
+                            @endif
+                        </div>
+                    @elseif(in_array($ticket->status, ['resolved', 'closed']))
+                        <div class="mt-3 pt-2 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-400">
+                            <span>Rating Pemohon:</span>
+                            <span class="text-[10px] bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full font-medium">Belum diisi pemohon</span>
+                        </div>
+                    @endif
                 </div>
             @empty
                 <div class="bg-white rounded-2xl border border-gray-200 p-10 text-center shadow-xs">

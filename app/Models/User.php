@@ -80,4 +80,20 @@ class User extends Authenticatable
     {
         return $this->role === 'operator';
     }
+
+    public function getAverageRatingAttribute(): ?float
+    {
+        $avg = TicketFeedback::whereHas('ticket.assignments', function ($q) {
+            $q->where('technician_id', $this->id);
+        })->whereNotNull('rating')->avg('rating');
+
+        return $avg ? round((float) $avg, 1) : null;
+    }
+
+    public function getRatingCountAttribute(): int
+    {
+        return TicketFeedback::whereHas('ticket.assignments', function ($q) {
+            $q->where('technician_id', $this->id);
+        })->whereNotNull('rating')->count();
+    }
 }

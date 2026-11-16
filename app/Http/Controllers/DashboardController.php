@@ -90,8 +90,8 @@ class DashboardController extends Controller
         $priorityFilter = $request->query('priority', 'all');
         $search = $request->query('search', '');
 
-        // Priority ordering: critical first, then high, medium, low
-        $priorityOrder = "FIELD(priority, 'critical', 'high', 'medium', 'low')";
+        // Priority ordering: critical first, then high, medium, low (cross-database compatible)
+        $priorityOrder = "CASE priority WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END";
 
         // 1. Antrean tiket Open (unclaimed)
         $openQuery = Ticket::with(['machine.plant', 'reporter', 'problemCategory'])
@@ -203,11 +203,15 @@ class DashboardController extends Controller
             'completed_jobs' => $totalCompletedAll,
         ];
 
+        $ratingCount = $technician->rating_count;
+        $averageRating = $technician->average_rating;
+
         return view('dashboards.technician', compact(
             'openTickets', 'activeTickets', 'completedTickets',
             'stats', 'priorityCounts', 'priorityFilter', 'search',
             'totalCompletedAll', 'thisMonthCompletedCount',
-            'historySearch', 'historyFrom', 'historyTo'
+            'historySearch', 'historyFrom', 'historyTo',
+            'ratingCount', 'averageRating'
         ));
     }
 

@@ -146,6 +146,16 @@ class TroubleTicketWorkflowTest extends TestCase
         $this->assertEquals('closed', $ticket->status);
         $this->assertEquals(5, $ticket->feedback->rating);
         $this->assertTrue($ticket->feedback->is_accepted);
+
+        // Step 7: Technician views dashboard & profile and sees their rating & operator feedback
+        $techDashResponse = $this->actingAs($this->technician1)->get(route('dashboard', ['tab' => 'riwayat']));
+        $techDashResponse->assertOk();
+        $techDashResponse->assertSee('5.0');
+        $techDashResponse->assertSee('Mesin sudah dapat beroperasi dengan normal kembali.');
+
+        $techProfileResponse = $this->actingAs($this->technician1)->get(route('profile.edit'));
+        $techProfileResponse->assertOk();
+        $techProfileResponse->assertSee('5.0');
     }
 
     public function test_admin_intervention_records_audit_trail(): void

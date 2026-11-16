@@ -30,6 +30,23 @@
                     @else bg-gray-100 text-gray-700 @endif">
                     {{ ucfirst(auth()->user()->role ?? 'User') }}
                 </span>
+
+                @if(auth()->user()->isTechnician())
+                    <div class="mt-4 pt-4 border-t border-gray-100 w-full flex items-center justify-around text-center">
+                        <div>
+                            <span class="text-[11px] text-gray-400 block font-medium">Rating</span>
+                            <span class="text-base font-black text-amber-600 flex items-center justify-center gap-0.5 mt-0.5">
+                                <span>⭐</span>
+                                <span>{{ auth()->user()->average_rating ? number_format(auth()->user()->average_rating, 1) : '-' }}</span>
+                            </span>
+                        </div>
+                        <div class="h-7 w-px bg-gray-100"></div>
+                        <div>
+                            <span class="text-[11px] text-gray-400 block font-medium">Ulasan</span>
+                            <span class="text-base font-black text-gray-800 mt-0.5 block">{{ auth()->user()->rating_count }}</span>
+                        </div>
+                    </div>
+                @endif
             </div>
 
             {{-- Info Akun --}}
@@ -50,6 +67,48 @@
                     </div>
                 </div>
             </div>
+
+            {{-- Card Khusus Teknisi: Reputasi & Ulasan Terbaru --}}
+            @if(auth()->user()->isTechnician())
+                @php
+                    $recentFeedbacks = \App\Models\TicketFeedback::with(['ticket.machine', 'user'])
+                        ->whereHas('ticket.assignments', function ($q) {
+                            $q->where('technician_id', auth()->id());
+                        })
+                        ->whereNotNull('rating')
+                        ->latest()
+                        ->take(3)
+                        ->get();
+                @endphp
+                <div class="bg-white rounded-2xl border border-gray-100 shadow-xs p-5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-gray-900">Ulasan Pemohon</h3>
+                        <span class="text-xs font-extrabold text-amber-600">
+                            ⭐ {{ auth()->user()->average_rating ? number_format(auth()->user()->average_rating, 1) . ' / 5.0' : '-' }}
+                        </span>
+                    </div>
+                    @forelse($recentFeedbacks as $fb)
+                        <div class="p-3 bg-amber-50/40 rounded-xl border border-amber-100/70 text-xs space-y-1">
+                            <div class="flex items-center justify-between">
+                                <div class="flex text-amber-400">
+                                    @for($i = 1; $i <= 5; $i++)
+                                        <span class="{{ $i <= $fb->rating ? 'text-amber-500' : 'text-gray-300' }}">★</span>
+                                    @endfor
+                                </div>
+                                <span class="text-[10px] text-gray-400 font-mono">{{ $fb->ticket?->ticket_number }}</span>
+                            </div>
+                            @if($fb->notes)
+                                <p class="text-gray-700 italic">&ldquo;{{ $fb->notes }}&rdquo;</p>
+                            @endif
+                            <div class="text-[10px] text-gray-400 pt-0.5">
+                                {{ $fb->ticket?->machine?->name ?? 'Mesin' }} &bull; {{ $fb->created_at->diffForHumans() }}
+                            </div>
+                        </div>
+                    @empty
+                        <p class="text-xs text-gray-400 italic text-center py-2">Belum ada ulasan dari pemohon tiket.</p>
+                    @endforelse
+                </div>
+            @endif
         </div>
 
         {{-- RIGHT: Forms --}}
