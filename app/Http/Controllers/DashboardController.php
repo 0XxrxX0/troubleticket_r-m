@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Department;
 use App\Models\Machine;
+use App\Models\Plant;
+use App\Models\ProblemCategory;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -125,6 +128,12 @@ class DashboardController extends Controller
     {
         $operator = auth()->user();
 
+        $machines = Machine::where('status', '!=', 'inactive')->with(['plant', 'department'])->get();
+        $categories = ProblemCategory::where('is_active', true)->get();
+        $plants = Plant::where('is_active', true)->get();
+        $departments = Department::all();
+        $preselectedMachineId = $request->query('machine_id');
+
         $tickets = Ticket::with(['machine', 'problemCategory', 'activeAssignment.technician', 'repairReport', 'feedback'])
             ->where('reporter_id', $operator->id)
             ->latest()
@@ -138,6 +147,14 @@ class DashboardController extends Controller
             'closed' => Ticket::where('reporter_id', $operator->id)->where('status', 'closed')->count(),
         ];
 
-        return view('dashboards.operator', compact('tickets', 'stats'));
+        return view('dashboards.operator', compact(
+            'machines',
+            'categories',
+            'plants',
+            'departments',
+            'preselectedMachineId',
+            'tickets',
+            'stats'
+        ));
     }
 }

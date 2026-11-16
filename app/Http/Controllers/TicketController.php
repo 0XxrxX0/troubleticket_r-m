@@ -121,10 +121,16 @@ class TicketController extends Controller
         $preselectedMachineId = $request->query('machine_id');
         $machines = Machine::where('status', '!=', 'inactive')->with('plant', 'department')->get();
         $categories = ProblemCategory::where('is_active', true)->get();
+        $plants = Plant::where('is_active', true)->get();
+        $departments = Department::all();
         $operators = $user->isAdmin() ? User::where('role', 'operator')->where('is_active', true)->get() : collect();
         $technicians = $user->isAdmin() ? User::where('role', 'technician')->where('is_active', true)->get() : collect();
 
-        return view('tickets.create', compact('machines', 'categories', 'operators', 'technicians', 'preselectedMachineId'));
+        if ($user->isAdmin()) {
+            return view('tickets.create', compact('machines', 'categories', 'operators', 'technicians', 'preselectedMachineId'));
+        }
+
+        return view('dashboards.operator', compact('machines', 'categories', 'plants', 'departments', 'preselectedMachineId'));
     }
 
     public function store(Request $request)
@@ -152,7 +158,12 @@ class TicketController extends Controller
             ? $request->reporter_id
             : $user->id;
 
-        $ticket = DB::transaction(function () use ($request, $user, $reporterId) {
+        $description = $request->description;
+        if ($request->filled('problem_type') && !str_contains($description, $request->problem_type)) {
+            $description = "[Jenis: {$request->problem_type}]\n" . $description;
+        }
+
+        $ticket = DB::transaction(function () use ($request, $user, $reporterId, $description) {
             $ticketNumber = Ticket::generateTicketNumber();
 
             $ticket = Ticket::create([
@@ -163,7 +174,7 @@ class TicketController extends Controller
                 'problem_category_id' => $request->problem_category_id,
                 'priority' => $request->priority,
                 'status' => 'open',
-                'description' => $request->description,
+                'description' => $description,
             ]);
 
             // Status History

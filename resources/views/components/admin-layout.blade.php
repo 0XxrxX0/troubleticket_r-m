@@ -45,9 +45,8 @@
         ];
     } else {
         $menus = [
-            ['label' => 'Dashboard', 'url' => route('dashboard'), 'icon' => $iconDashboard, 'active' => request()->routeIs('dashboard')],
-            ['label' => 'Tiket Saya', 'url' => route('tickets.index'), 'icon' => $iconTicket, 'active' => request()->routeIs('tickets.index')],
-            ['label' => 'Ajukan Tiket', 'url' => route('tickets.create'), 'icon' => $iconPlus, 'active' => request()->routeIs('tickets.create')],
+            ['label' => 'Pengajuan Tiket', 'url' => route('dashboard'), 'icon' => $iconPlus, 'active' => request()->routeIs('dashboard') || request()->routeIs('tickets.create')],
+            ['label' => 'Riwayat Tiket', 'url' => route('tickets.index'), 'icon' => $iconTicket, 'active' => request()->routeIs('tickets.index') && !request()->routeIs('tickets.create')],
         ];
     }
 @endphp
@@ -63,30 +62,44 @@
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800,900&display=swap" rel="stylesheet" />
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         <style>
+            /* Lock the page — no native browser scroll whatsoever */
+            html, body {
+                height: 100%;
+                overflow: hidden;
+                overscroll-behavior: none;
+                -webkit-overflow-scrolling: touch;
+            }
+
             [x-cloak] { display: none !important; }
-            /* Sleek slim custom scrollbars */
+
+            /* Slim custom scrollbars for scrollable inner panels only */
             ::-webkit-scrollbar {
-                width: 6px;
-                height: 6px;
+                width: 5px;
+                height: 5px;
             }
             ::-webkit-scrollbar-track {
                 background: transparent;
             }
             ::-webkit-scrollbar-thumb {
-                background: rgba(156, 163, 175, 0.35);
+                background: rgba(156, 163, 175, 0.4);
                 border-radius: 9999px;
             }
             ::-webkit-scrollbar-thumb:hover {
-                background: rgba(107, 114, 128, 0.65);
+                background: rgba(107, 114, 128, 0.7);
+            }
+
+            /* The inner scrollable panels should bounce-stop too */
+            main, aside nav {
+                overscroll-behavior: contain;
             }
         </style>
     </head>
     <body class="font-sans antialiased bg-gray-50 text-gray-900" x-data="{ sidebarOpen: false }">
-        <div class="flex h-screen overflow-hidden">
+        <div class="flex h-full w-full overflow-hidden" style="position: fixed; inset: 0;">
 
             {{-- ===== SIDEBAR ===== --}}
-            <aside class="w-56 bg-[#1a3c2e] flex flex-col shrink-0 h-screen sticky top-0 z-40 select-none shadow-xl md:shadow-none"
-                   :class="sidebarOpen ? 'flex fixed inset-y-0 left-0' : 'hidden md:flex'">
+            <aside class="w-56 bg-[#1a3c2e] flex flex-col shrink-0 h-full z-40 select-none"
+                   :class="sidebarOpen ? 'flex fixed inset-y-0 left-0 shadow-2xl' : 'hidden md:flex'">
 
                 {{-- Brand --}}
                 <div class="px-4 py-3.5 border-b border-white/10 shrink-0">
@@ -160,7 +173,7 @@
                  class="fixed inset-0 bg-black/40 z-30 md:hidden"></div>
 
             {{-- ===== MAIN CONTENT ===== --}}
-            <div class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+            <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
 
                 {{-- Mobile top bar --}}
                 <div class="md:hidden bg-[#1a3c2e] px-4 py-3 flex items-center justify-between shrink-0">
