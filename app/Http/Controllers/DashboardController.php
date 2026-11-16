@@ -135,12 +135,64 @@ class DashboardController extends Controller
             ->get();
 
         // 3. Pekerjaan Selesai
-        $completedTickets = Ticket::with(['machine', 'feedback'])
+        $historySearch = $request->query('history_search', '');
+        $historyFrom = $request->query('history_from', '');
+        $historyTo = $request->query('history_to', '');
+
+        $completedBaseQuery = Ticket::with(['machine.plant', 'machine.department', 'repairReport', 'feedback'])
             ->whereIn('status', ['resolved', 'closed'])
             ->whereHas('assignments', function ($q) use ($technician) {
                 $q->where('technician_id', $technician->id);
+            });
+
+        $totalCompletedAll = (clone $completedBaseQuery)->count();
+
+        // Bulan ini count
+        $thisMonthCompletedCount = (clone $completedBaseQuery)
+            ->where(function ($q) {
+                $q->whereMonth('resolved_at', now()->month)->whereYear('resolved_at', now()->year)
+                  ->orWhere(function ($q2) {
+                      $q2->whereNull('resolved_at')
+                         ->whereMonth('closed_at', now()->month)
+                         ->whereYear('closed_at', now()->year);
+                  })
+                  ->orWhere(function ($q3) {
+                      $q3->whereNull('resolved_at')
+                         ->whereNull('closed_at')
+                         ->whereMonth('updated_at', now()->month)
+                         ->whereYear('updated_at', now()->year);
+                  });
             })
-            ->latest()
+            ->count();
+
+        $completedQuery = clone $completedBaseQuery;
+
+        if ($historySearch) {
+            $completedQuery->where(function ($q) use ($historySearch) {
+                $q->where('ticket_number', 'LIKE', "%{$historySearch}%")
+                  ->orWhereHas('machine', fn($mq) => $mq->where('asset_code', 'LIKE', "%{$historySearch}%")
+                      ->orWhere('name', 'LIKE', "%{$historySearch}%"));
+            });
+        }
+
+        if ($historyFrom) {
+            $completedQuery->where(function ($q) use ($historyFrom) {
+                $q->whereDate('resolved_at', '>=', $historyFrom)
+                  ->orWhereDate('closed_at', '>=', $historyFrom)
+                  ->orWhereDate('updated_at', '>=', $historyFrom);
+            });
+        }
+
+        if ($historyTo) {
+            $completedQuery->where(function ($q) use ($historyTo) {
+                $q->whereDate('resolved_at', '<=', $historyTo)
+                  ->orWhereDate('closed_at', '<=', $historyTo)
+                  ->orWhereDate('updated_at', '<=', $historyTo);
+            });
+        }
+
+        $completedTickets = $completedQuery
+            ->orderByRaw('COALESCE(closed_at, resolved_at, updated_at) DESC')
             ->get();
 
         $stats = [
@@ -148,12 +200,14 @@ class DashboardController extends Controller
             'critical_count' => $priorityCounts['critical'],
             'high_count'     => $priorityCounts['high'],
             'active_jobs'    => $activeTickets->whereIn('status', ['in_progress', 'pending'])->count(),
-            'completed_jobs' => $completedTickets->count(),
+            'completed_jobs' => $totalCompletedAll,
         ];
 
         return view('dashboards.technician', compact(
             'openTickets', 'activeTickets', 'completedTickets',
-            'stats', 'priorityCounts', 'priorityFilter', 'search'
+            'stats', 'priorityCounts', 'priorityFilter', 'search',
+            'totalCompletedAll', 'thisMonthCompletedCount',
+            'historySearch', 'historyFrom', 'historyTo'
         ));
     }
 

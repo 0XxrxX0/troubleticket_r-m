@@ -346,30 +346,32 @@
 
     {{-- ===== BOTTOM NAVIGATION ===== --}}
     <nav class="bottom-nav">
-        <div class="grid grid-cols-3 h-16">
+        <div class="grid grid-cols-3 h-16 items-center px-4">
             {{-- Tiket Masuk --}}
             <a href="{{ route('dashboard') }}?tab=masuk"
-               class="flex flex-col items-center justify-center text-xs font-semibold text-gray-400 gap-0.5">
+               class="flex flex-col items-center justify-center text-xs font-semibold text-gray-400 py-1 gap-0.5">
                 <svg class="w-5 h-5" fill="none" stroke="#9ca3af" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
                 </svg>
                 <span>Tiket Masuk</span>
             </a>
 
             {{-- Pekerjaan (active) --}}
             <a href="{{ route('dashboard') }}?tab=pekerjaan"
-               class="flex flex-col items-center justify-center text-xs font-bold gap-0.5" style="color:#00873e">
+               class="flex flex-col items-center justify-center text-xs font-bold py-1.5 px-3 rounded-2xl bg-[#eef8f1] gap-0.5" style="color:#00873e">
                 <svg class="w-5 h-5" fill="none" stroke="#00873e" stroke-width="2.5" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
                 <span>Pekerjaan</span>
             </a>
 
             {{-- Riwayat --}}
             <a href="{{ route('dashboard') }}?tab=riwayat"
-               class="flex flex-col items-center justify-center text-xs font-semibold text-gray-400 gap-0.5">
+               class="flex flex-col items-center justify-center text-xs font-semibold text-gray-400 py-1 gap-0.5">
                 <svg class="w-5 h-5" fill="none" stroke="#9ca3af" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                 </svg>
                 <span>Riwayat</span>
             </a>
