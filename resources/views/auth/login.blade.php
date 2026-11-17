@@ -1,16 +1,6 @@
 <x-guest-layout>
     <div x-data="{
-        role: '{{ request()->query('role', 'technician') }}',
         showPassword: false,
-        setRole(r) {
-            this.role = r;
-            const url = new URL(window.location.href);
-            url.searchParams.set('role', r);
-            window.history.replaceState({}, '', url.toString());
-            // Clear input if user switches tab
-            document.getElementById('login').value = '';
-            document.getElementById('password').value = '';
-        },
         fillDemo(u, p) {
             document.getElementById('login').value = u;
             document.getElementById('password').value = p;
@@ -30,56 +20,6 @@
             <p class="text-xs font-bold tracking-wider mt-0.5" style="color:#00873e">PT MADA WIKRI TUNGGAL</p>
         </div>
 
-        {{-- ===== ROLE SWITCHER TABS (TEKNISI VS ADMIN) ===== --}}
-        <div class="p-1 bg-gray-100 rounded-2xl flex gap-1 mb-5">
-            {{-- Tab 1: Teknisi --}}
-            <button type="button" @click="setRole('technician')"
-                :class="role === 'technician' ? 'bg-white shadow-xs font-bold' : 'text-gray-500 hover:text-gray-900 font-medium'"
-                :style="role === 'technician' ? 'color:#00873e' : ''"
-                class="flex-1 py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                </svg>
-                <span>Portal Teknisi</span>
-            </button>
-
-            {{-- Tab 2: Admin --}}
-            <button type="button" @click="setRole('admin')"
-                :class="role === 'admin' ? 'bg-white shadow-xs font-bold' : 'text-gray-500 hover:text-gray-900 font-medium'"
-                :style="role === 'admin' ? 'color:#1a3c2e' : ''"
-                class="flex-1 py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
-                </svg>
-                <span>Admin Console</span>
-            </button>
-        </div>
-
-        {{-- ===== CONTEXT BANNER ===== --}}
-        <div x-show="role === 'technician'" class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-100 mb-5">
-            <div class="flex items-start gap-2.5">
-                <span class="text-base leading-none">🔧</span>
-                <div>
-                    <p class="text-xs font-bold text-emerald-950">Login Teknisi Maintenance (R&amp;M)</p>
-                    <p class="text-[11px] text-emerald-700 mt-0.5 leading-relaxed">
-                        Klaim antrean tiket kerusakan, update progres pekerjaan, dan catat hasil perbaikan mesin.
-                    </p>
-                </div>
-            </div>
-        </div>
-
-        <div x-show="role === 'admin'" x-cloak class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 mb-5">
-            <div class="flex items-start gap-2.5">
-                <span class="text-base leading-none">🛡️</span>
-                <div>
-                    <p class="text-xs font-bold text-gray-900">Login Administrator SIMWT</p>
-                    <p class="text-[11px] text-gray-600 mt-0.5 leading-relaxed">
-                        Kelola master data aset mesin, SLA, pengguna teknisi, dan monitoring rekapitulasi.
-                    </p>
-                </div>
-            </div>
-        </div>
-
         <!-- Session Status -->
         <x-auth-session-status class="mb-4" :status="session('status')" />
 
@@ -89,21 +29,21 @@
 
             <!-- Login Input (NIK / Username / Email) -->
             <div>
-                <label for="login" class="block text-xs font-bold text-gray-700 mb-1.5"
-                    x-text="role === 'technician' ? 'NIK / Username Teknisi' : 'Username / Email Administrator'">
+                <label for="login" class="block text-xs font-bold text-gray-700 mb-1.5">
+                    NIK / Username / Email
                 </label>
                 <div class="relative flex items-center">
                     <svg class="absolute left-3 w-4 h-4 text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                     </svg>
                     <input id="login" name="login" type="text"
-                        :value="old('login')"
-                        :placeholder="role === 'technician' ? 'Contoh: teknisi1 atau NIK' : 'Contoh: admin atau admin@simwt.com'"
+                        value="{{ old('login', old('email')) }}"
+                        placeholder="Ketik NIK, username, atau email..."
                         required autofocus autocomplete="username"
                         class="w-full pl-9 pr-4 py-2.5 text-sm bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition"
-                        :style="role === 'technician' ? '--tw-ring-color:#00873e' : '--tw-ring-color:#1a3c2e'" />
+                        style="--tw-ring-color:#00873e" />
                 </div>
-                <x-input-error :messages="$errors->get('login')" class="mt-1.5" />
+                <x-input-error :messages="$errors->get('login') ?: $errors->get('email')" class="mt-1.5" />
             </div>
 
             <!-- Password with Show/Hide Toggle -->
@@ -125,7 +65,7 @@
                         required autocomplete="current-password"
                         placeholder="Masukkan kata sandi..."
                         class="w-full pl-9 pr-10 py-2.5 text-sm bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:border-transparent transition"
-                        :style="role === 'technician' ? '--tw-ring-color:#00873e' : '--tw-ring-color:#1a3c2e'" />
+                        style="--tw-ring-color:#00873e" />
                     <button type="button" @click="showPassword = !showPassword"
                         class="absolute right-3 text-gray-400 hover:text-gray-600 focus:outline-none">
                         <svg x-show="!showPassword" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -152,42 +92,40 @@
             <!-- Submit Button -->
             <div class="pt-2">
                 <button type="submit"
-                    :style="role === 'technician' ? 'background:#00873e' : 'background:#1a3c2e'"
-                    class="w-full py-3 px-4 text-white text-sm font-bold rounded-xl shadow-xs transition active:scale-[0.99] flex items-center justify-center gap-2">
-                    <span x-text="role === 'technician' ? 'Masuk ke Workspace Teknisi' : 'Masuk ke Admin Console'"></span>
+                    class="w-full py-3 px-4 text-white text-sm font-bold rounded-xl shadow-xs transition active:scale-[0.99] flex items-center justify-center gap-2"
+                    style="background:#00873e">
+                    <span>Masuk ke SIMWT</span>
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
                     </svg>
                 </button>
             </div>
 
-            <!-- Quick Demo Button (Dipisah: Teknisi / Admin, Operator Dihilangkan) -->
+            <!-- Quick Demo Accounts (Uji Coba Cepat) -->
             <div class="pt-3 border-t border-gray-100">
                 <p class="text-[11px] font-semibold text-gray-400 mb-2 uppercase tracking-wider text-center">
-                    Uji Coba Cepat (Akun Demo)
+                    Akun Uji Coba Cepat (Password: password)
                 </p>
 
-                {{-- Demo Teknisi --}}
-                <div x-show="role === 'technician'">
+                <div class="grid grid-cols-2 gap-2">
+                    {{-- Demo Teknisi --}}
                     <button type="button" @click="fillDemo('teknisi1', 'password')"
-                        class="w-full py-2 px-3 text-xs font-semibold rounded-xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-100/60 text-emerald-800 transition flex items-center justify-between">
-                        <span class="flex items-center gap-1.5">
-                            <span>🔑</span>
-                            <span>Gunakan Akun Teknisi 1</span>
-                        </span>
-                        <span class="font-mono text-[11px] bg-white px-2 py-0.5 rounded border border-emerald-200 text-emerald-700">teknisi1</span>
+                        class="py-2 px-2.5 text-xs font-semibold rounded-xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-100/60 text-emerald-800 transition text-left flex items-center justify-between">
+                        <div>
+                            <span class="block text-[11px] text-emerald-600 font-medium">Teknisi</span>
+                            <span class="font-bold text-xs text-emerald-950 font-mono">teknisi1</span>
+                        </div>
+                        <span class="text-sm">🔧</span>
                     </button>
-                </div>
 
-                {{-- Demo Admin --}}
-                <div x-show="role === 'admin'" x-cloak>
+                    {{-- Demo Admin --}}
                     <button type="button" @click="fillDemo('admin', 'password')"
-                        class="w-full py-2 px-3 text-xs font-semibold rounded-xl border border-gray-300 bg-gray-50 hover:bg-gray-100 text-gray-800 transition flex items-center justify-between">
-                        <span class="flex items-center gap-1.5">
-                            <span>🔑</span>
-                            <span>Gunakan Akun Super Admin</span>
-                        </span>
-                        <span class="font-mono text-[11px] bg-white px-2 py-0.5 rounded border border-gray-200 text-gray-700">admin</span>
+                        class="py-2 px-2.5 text-xs font-semibold rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-800 transition text-left flex items-center justify-between">
+                        <div>
+                            <span class="block text-[11px] text-gray-500 font-medium">Admin</span>
+                            <span class="font-bold text-xs text-gray-900 font-mono">admin</span>
+                        </div>
+                        <span class="text-sm">🛡️</span>
                     </button>
                 </div>
             </div>
