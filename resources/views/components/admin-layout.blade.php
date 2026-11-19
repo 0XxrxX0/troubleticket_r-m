@@ -36,11 +36,10 @@
         ];
     } elseif ($role === 'technician') {
         $menus = [
-            ['label' => 'Dashboard', 'url' => route('dashboard'), 'icon' => $iconDashboard, 'active' => request()->routeIs('dashboard')],
-            ['label' => 'Antrean Terbuka', 'url' => route('tickets.index', ['tab' => 'open']), 'icon' => $iconQueue, 'active' => request()->routeIs('tickets.index') && request('tab') === 'open'],
-            ['label' => 'Pekerjaan Saya', 'url' => route('tickets.index', ['tab' => 'my_jobs']), 'icon' => $iconTicket, 'active' => request()->routeIs('tickets.index') && request('tab') === 'my_jobs'],
-            ['label' => 'Riwayat Selesai', 'url' => route('tickets.index', ['tab' => 'history']), 'icon' => $iconReport, 'active' => request()->routeIs('tickets.index') && request('tab') === 'history'],
-            ['label' => 'Data Mesin', 'url' => route('machines.index'), 'icon' => $iconMachine, 'active' => request()->routeIs('machines.*')],
+            ['label' => 'Dashboard', 'url' => route('dashboard'), 'icon' => $iconDashboard, 'active' => request()->routeIs('dashboard') && (!request()->has('tab') || request('tab') === 'ringkasan' || request('tab') === 'overview')],
+            ['label' => 'Antrean Terbuka', 'url' => route('dashboard', ['tab' => 'masuk']), 'icon' => $iconQueue, 'active' => request()->routeIs('dashboard') && request('tab') === 'masuk'],
+            ['label' => 'Pekerjaan Saya', 'url' => route('dashboard', ['tab' => 'pekerjaan']), 'icon' => $iconTicket, 'active' => request()->routeIs('dashboard') && request('tab') === 'pekerjaan'],
+            ['label' => 'Riwayat Selesai', 'url' => route('dashboard', ['tab' => 'riwayat']), 'icon' => $iconReport, 'active' => request()->routeIs('dashboard') && request('tab') === 'riwayat'],
         ];
     } else {
         $menus = [

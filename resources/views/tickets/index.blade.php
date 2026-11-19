@@ -62,11 +62,11 @@
         {{-- Resolved --}}
         <div class="bg-white rounded-xl border border-gray-100 shadow-xs p-4 relative">
             <div class="flex items-center justify-between mb-1">
-                <span class="text-xs text-gray-500 font-medium">Resolved</span>
+                <span class="text-xs text-gray-500 font-medium">Closed (Selesai)</span>
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
             </div>
             <div class="text-3xl font-black text-gray-900 tracking-tight">{{ str_pad($stats['resolved'] + $stats['closed'], 2, '0', STR_PAD_LEFT) }}</div>
-            <div class="text-[11px] text-gray-400 mt-1">Siap dikonfirmasi operator</div>
+            <div class="text-[11px] text-gray-400 mt-1">Tiket selesai ditangani</div>
         </div>
 
     </div>
@@ -121,7 +121,7 @@
                     <option value="open" {{ request('status') === 'open' ? 'selected' : '' }}>Open</option>
                     <option value="in_progress" {{ request('status') === 'in_progress' ? 'selected' : '' }}>In Progress</option>
                     <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending</option>
-                    <option value="resolved" {{ request('status') === 'resolved' ? 'selected' : '' }}>Resolved</option>
+                    <option value="closed" {{ request('status') === 'closed' ? 'selected' : '' }}>Closed (Selesai)</option>
                     <option value="closed" {{ request('status') === 'closed' ? 'selected' : '' }}>Closed</option>
                 </select>
             </div>
@@ -167,7 +167,7 @@
                     ['label' => 'Open', 'count' => $stats['open'], 'val' => 'open'],
                     ['label' => 'In Progress', 'count' => $stats['in_progress'], 'val' => 'in_progress'],
                     ['label' => 'Pending', 'count' => $stats['pending'], 'val' => 'pending'],
-                    ['label' => 'Resolved', 'count' => $stats['resolved'] + $stats['closed'], 'val' => 'resolved'],
+                    ['label' => 'Closed (Selesai)', 'count' => $stats['resolved'] + $stats['closed'], 'val' => 'closed'],
                 ];
             @endphp
             @foreach($tabs as $tab)

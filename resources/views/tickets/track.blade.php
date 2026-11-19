@@ -208,7 +208,7 @@
                     </div>
                 </div>
 
-                {{-- STEP 4: RESOLVED --}}
+                {{-- STEP 4: CLOSED --}}
                 <div class="flex items-start space-x-3.5">
                     @if($stageNumber >= 4)
                         <div class="w-7 h-7 rounded-full bg-[#bbf7d0] text-emerald-800 flex items-center justify-center shrink-0">
@@ -222,12 +222,12 @@
                         </div>
                     @endif
                     <div>
-                        <div class="font-bold text-sm text-gray-900">Resolved</div>
+                        <div class="font-bold text-sm text-gray-900">Closed (Selesai)</div>
                         <div class="text-xs text-gray-500 mt-0.5">
-                            @if($ticket->resolved_at)
-                                Perbaikan selesai dan siap ditinjau &middot; {{ $ticket->resolved_at->format('H.i') }}
+                            @if($ticket->closed_at || $ticket->resolved_at)
+                                Perbaikan selesai dan tiket ditutup &middot; {{ ($ticket->closed_at ?? $ticket->resolved_at)->format('H.i') }}
                             @else
-                                Perbaikan selesai dan siap ditinjau
+                                Perbaikan selesai oleh teknisi
                             @endif
                         </div>
                     </div>
@@ -244,7 +244,7 @@
                 'open' => 'Tiket diterima oleh sistem. Menunggu respons klaim atau penugasan dari teknisi pemeliharaan.',
                 'in_progress' => 'Pemeriksaan awal selesai. Teknisi sedang mengidentifikasi sumber gangguan sebelum menentukan tindakan perbaikan.',
                 'pending' => 'Penanganan ditunda sementara: ' . ($ticket->pending_reason ?? 'Menunggu ketersediaan suku cadang/tindak lanjut.') . ($ticket->pending_notes ? ' (' . $ticket->pending_notes . ')' : ''),
-                'resolved' => 'Perbaikan selesai dilaksanakan oleh teknisi. Sistem menunggu peninjauan dan konfirmasi verifikasi dari pemohon.',
+                'resolved' => 'Perbaikan selesai. Tiket telah ditutup secara resmi.',
                 'closed' => 'Tiket telah selesai ditangani dan ditutup secara resmi.',
                 default => 'Tiket sedang diproses dalam alur kerja pemeliharaan.',
             };
@@ -297,7 +297,7 @@
                     @if($isFinished)
                         <a href="{{ route('tickets.feedback', $ticket) }}"
                            class="w-full py-3 px-4 bg-[#00873e] hover:bg-[#007335] text-white font-bold text-xs rounded-xl shadow-xs transition text-center flex items-center justify-center gap-1.5">
-                            <span>⭐ Beri Rating &amp; Konfirmasi Hasil Perbaikan</span>
+                            <span>⭐ Beri Rating &amp; Ulasan Layanan Teknisi</span>
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
                             </svg>
@@ -308,7 +308,7 @@
                             Lihat informasi teknisi
                         </a>
                         <p class="text-[11px] text-gray-400 text-center font-medium mt-1.5">
-                            🔒 Rating kepuasan baru dapat diberikan setelah perbaikan selesai (status: Resolved).
+                            🔒 Rating kepuasan baru dapat diberikan setelah perbaikan selesai (status: Closed).
                         </p>
                     @endif
                 </div>
@@ -329,7 +329,7 @@
                     @if($isFinished)
                         <a href="{{ route('tickets.feedback', $ticket) }}"
                            class="w-full py-3 px-4 bg-[#00873e] hover:bg-[#007335] text-white font-bold text-xs rounded-xl shadow-xs transition text-center flex items-center justify-center gap-1.5">
-                            <span>⭐ Beri Rating &amp; Konfirmasi Hasil Perbaikan</span>
+                            <span>⭐ Beri Rating &amp; Ulasan Layanan Teknisi</span>
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
                             </svg>
@@ -340,7 +340,7 @@
                             Lihat informasi teknisi
                         </a>
                         <p class="text-[11px] text-gray-400 text-center font-medium mt-1.5">
-                            🔒 Rating kepuasan baru dapat diberikan setelah perbaikan selesai (status: Resolved).
+                            🔒 Rating kepuasan baru dapat diberikan setelah perbaikan selesai (status: Closed).
                         </p>
                     @endif
                 </div>

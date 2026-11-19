@@ -37,6 +37,19 @@
             <p class="text-xs sm:text-sm text-gray-500 mt-1">Tinjau hasil perbaikan dan beri rating.</p>
         </div>
 
+        @if(session('error'))
+            <div class="bg-red-50 border border-red-200 text-red-800 rounded-2xl p-4 text-xs font-semibold flex items-center gap-2.5">
+                <svg class="w-4 h-4 text-red-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>{{ session('error') }}</span>
+            </div>
+        @endif
+        @if(session('success'))
+            <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl p-4 text-xs font-semibold flex items-center gap-2.5">
+                <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span>{{ session('success') }}</span>
+            </div>
+        @endif
+
         {{-- ============================================================ --}}
         {{-- CARD 1: STATUS BANNER --}}
         {{-- ============================================================ --}}
@@ -52,8 +65,8 @@
                     </svg>
                 </div>
                 <div>
-                    <h3 class="font-black text-sm text-[#1a3c2e]">Perbaikan telah selesai</h3>
-                    <p class="text-xs text-gray-500 mt-0.5">Menunggu konfirmasi dari pemohon</p>
+                    <h3 class="font-black text-sm text-[#1a3c2e]">Perbaikan telah selesai &amp; Tiket Closed</h3>
+                    <p class="text-xs text-gray-500 mt-0.5">Silakan berikan ulasan performa dan kecepatan layanan teknisi</p>
                 </div>
             </div>
         @else
@@ -190,6 +203,11 @@
                 <p class="text-xs text-gray-500 mt-0.5">Berikan rating untuk membantu meningkatkan kualitas layanan R&M.</p>
             </div>
 
+            @php
+                $currentUser = auth()->user();
+                $isReporterOrAdmin = ! $currentUser || $currentUser->isAdmin() || $ticket->reporter_id === $currentUser->id;
+            @endphp
+
             @if($ticket->feedback)
                 {{-- Already Submitted Feedback State --}}
                 <div class="bg-[#f0f9f3] rounded-2xl border border-emerald-100 p-4 text-center space-y-2">
@@ -225,7 +243,7 @@
                             Teknisi belum menyelesaikan proses perbaikan mesin ini.
                         </p>
                         <p class="text-[11px] text-gray-500 max-w-sm mx-auto mt-0.5 leading-relaxed">
-                            Form penilaian bintang dan ulasan otomatis dapat diakses setelah teknisi menyelesaikan perbaikan dan status tiket menjadi <strong class="text-emerald-700">RESOLVED</strong>.
+                            Form penilaian bintang dan ulasan otomatis dapat diakses setelah teknisi menyelesaikan perbaikan dan status tiket menjadi <strong class="text-emerald-700">CLOSED (SELESAI)</strong>.
                         </p>
                     </div>
                     <div class="pt-1">
@@ -235,6 +253,40 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                             </svg>
                             <span>Kembali ke Pantau Status</span>
+                        </a>
+                    </div>
+                </div>
+            @elseif(! $isReporterOrAdmin)
+                {{-- Disabled state when logged in as technician or someone else --}}
+                <div class="p-6 bg-amber-50/80 rounded-2xl border border-amber-200 text-center space-y-3">
+                    <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center mx-auto">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-200/80 text-amber-900 mb-1">
+                            Akun Tidak Memiliki Akses Penilaian
+                        </span>
+                        <p class="text-xs text-gray-800 font-bold mt-1">
+                            Anda saat ini masuk sebagai <span class="text-amber-950 underline">{{ $currentUser->name }} ({{ ucfirst($currentUser->role) }})</span>.
+                        </p>
+                        <p class="text-[11px] text-gray-600 max-w-sm mx-auto mt-1 leading-relaxed">
+                            Form penilaian &amp; konfirmasi ini merupakan hak evaluasi bagi <strong>Pelapor ({{ $ticket->reporter->name ?? 'Pemohon' }})</strong> atau <strong>Admin</strong>. Teknisi tidak dapat menilai hasil perbaikannya sendiri.
+                        </p>
+                    </div>
+                    <div class="pt-2 flex flex-wrap items-center justify-center gap-2">
+                        <form method="POST" action="{{ route('logout') }}" class="inline">
+                            @csrf
+                            <button type="submit" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-amber-300 hover:bg-amber-100 text-xs font-bold text-amber-900 rounded-xl transition shadow-2xs">
+                                <svg class="w-3.5 h-3.5 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                                </svg>
+                                <span>Logout &amp; Beri Feedback via Publik</span>
+                            </button>
+                        </form>
+                        <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl transition shadow-2xs">
+                            Kembali ke Workspace
                         </a>
                     </div>
                 </div>
@@ -288,7 +340,7 @@
                     <button type="submit"
                             :disabled="rating === 0"
                             class="w-full py-3.5 px-4 bg-[#00873e] hover:bg-[#007335] text-white font-bold text-sm rounded-2xl shadow-xs transition disabled:opacity-40 disabled:cursor-not-allowed">
-                        Kirim Feedback
+                        Kirim Penilaian &amp; Ulasan Performa
                     </button>
                 </form>
             @endif

@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Department;
 use App\Models\Machine;
 use App\Models\Plant;
+use App\Models\User;
 use Illuminate\Http\Request;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
@@ -13,6 +14,8 @@ class MachineController extends Controller
 {
     public function index(Request $request)
     {
+        $this->authorizeAdmin();
+
         $tab = $request->get('tab');
         if (! $tab) {
             if ($request->get('role') === 'technician' || $request->filled('search_tech')) {
@@ -30,8 +33,8 @@ class MachineController extends Controller
             $s = $request->search;
             $machineQuery->where(function ($q) use ($s) {
                 $q->where('name', 'LIKE', "%{$s}%")
-                  ->orWhere('asset_code', 'LIKE', "%{$s}%")
-                  ->orWhere('line_area', 'LIKE', "%{$s}%");
+                    ->orWhere('asset_code', 'LIKE', "%{$s}%")
+                    ->orWhere('line_area', 'LIKE', "%{$s}%");
             });
         }
         if ($request->filled('plant_id') && $tab === 'mesin') {
@@ -43,14 +46,14 @@ class MachineController extends Controller
         $machines = $machineQuery->paginate(10)->withQueryString();
 
         // 2. Query Pengguna (Operator & Admin)
-        $userQuery = \App\Models\User::with(['plant', 'department'])->withCount(['reportedTickets']);
+        $userQuery = User::with(['plant', 'department'])->withCount(['reportedTickets']);
         $searchUser = $request->get('search_user') ?? ($tab === 'pengguna' ? $request->get('search') : null);
         if ($searchUser) {
             $userQuery->where(function ($q) use ($searchUser) {
                 $q->where('name', 'LIKE', "%{$searchUser}%")
-                  ->orWhere('nik', 'LIKE', "%{$searchUser}%")
-                  ->orWhere('username', 'LIKE', "%{$searchUser}%")
-                  ->orWhere('email', 'LIKE', "%{$searchUser}%");
+                    ->orWhere('nik', 'LIKE', "%{$searchUser}%")
+                    ->orWhere('username', 'LIKE', "%{$searchUser}%")
+                    ->orWhere('email', 'LIKE', "%{$searchUser}%");
             });
         }
         if ($request->filled('user_role')) {
@@ -71,14 +74,14 @@ class MachineController extends Controller
         $operators = $userQuery->latest()->get();
 
         // 3. Query Teknisi R&M
-        $techQuery = \App\Models\User::with(['plant', 'department'])->where('role', 'technician')->withCount(['assignments']);
+        $techQuery = User::with(['plant', 'department'])->where('role', 'technician')->withCount(['assignments']);
         $searchTech = $request->get('search_tech') ?? ($tab === 'teknisi' ? $request->get('search') : null);
         if ($searchTech) {
             $techQuery->where(function ($q) use ($searchTech) {
                 $q->where('name', 'LIKE', "%{$searchTech}%")
-                  ->orWhere('nik', 'LIKE', "%{$searchTech}%")
-                  ->orWhere('username', 'LIKE', "%{$searchTech}%")
-                  ->orWhere('email', 'LIKE', "%{$searchTech}%");
+                    ->orWhere('nik', 'LIKE', "%{$searchTech}%")
+                    ->orWhere('username', 'LIKE', "%{$searchTech}%")
+                    ->orWhere('email', 'LIKE', "%{$searchTech}%");
             });
         }
         $techPlant = $request->get('tech_plant_id') ?? ($tab === 'teknisi' ? $request->get('plant_id') : null);
@@ -92,21 +95,21 @@ class MachineController extends Controller
         $technicians = $techQuery->latest()->get();
 
         // Global users collection for compatibility with tests
-        $users = \App\Models\User::with(['plant', 'department'])->latest()->paginate(20)->withQueryString();
+        $users = User::with(['plant', 'department'])->latest()->paginate(20)->withQueryString();
 
         $plants = Plant::where('is_active', true)->get();
         $departments = Department::where('is_active', true)->get();
 
         $stats = [
-            'total' => \App\Models\User::count(),
-            'admin' => \App\Models\User::where('role', 'admin')->count(),
-            'technician' => \App\Models\User::where('role', 'technician')->count(),
-            'technicians_total' => \App\Models\User::where('role', 'technician')->count(),
-            'technicians_active' => \App\Models\User::where('role', 'technician')->where('is_active', true)->count(),
-            'technicians_inactive' => \App\Models\User::where('role', 'technician')->where('is_active', false)->count(),
-            'operator' => \App\Models\User::where('role', 'operator')->count(),
-            'operators' => \App\Models\User::where('role', 'operator')->count(),
-            'inactive' => \App\Models\User::where('is_active', false)->count(),
+            'total' => User::count(),
+            'admin' => User::where('role', 'admin')->count(),
+            'technician' => User::where('role', 'technician')->count(),
+            'technicians_total' => User::where('role', 'technician')->count(),
+            'technicians_active' => User::where('role', 'technician')->where('is_active', true)->count(),
+            'technicians_inactive' => User::where('role', 'technician')->where('is_active', false)->count(),
+            'operator' => User::where('role', 'operator')->count(),
+            'operators' => User::where('role', 'operator')->count(),
+            'inactive' => User::where('is_active', false)->count(),
         ];
 
         return view('machines.index', compact(
@@ -188,7 +191,7 @@ class MachineController extends Controller
     {
         // QR Code directs to report trouble page with this machine preselected
         $reportUrl = route('tickets.create', ['machine_id' => $machine->id]);
-        
+
         // Generate SVG QR code
         $qrSvg = QrCode::size(250)->generate($reportUrl);
 

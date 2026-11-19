@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\AuditLog;
+use App\Exports\TicketReportExport;
 use App\Models\Machine;
 use App\Models\Plant;
 use App\Models\ProblemCategory;
@@ -18,10 +18,15 @@ class TroubleTicketWorkflowTest extends TestCase
     use RefreshDatabase;
 
     protected User $operator;
+
     protected User $technician1;
+
     protected User $technician2;
+
     protected User $admin;
+
     protected Machine $machine;
+
     protected ProblemCategory $category;
 
     protected function setUp(): void
@@ -96,7 +101,7 @@ class TroubleTicketWorkflowTest extends TestCase
         ]);
 
         $ticket = Ticket::first();
-        $this->assertStringStartsWith('TRB-' . date('Y') . '-', $ticket->ticket_number);
+        $this->assertStringStartsWith('TRB-'.date('Y').'-', $ticket->ticket_number);
         $this->assertCount(1, $ticket->damageAttachments);
 
         // Step 2: Technician 1 claims the ticket (Atomic Claim)
@@ -132,11 +137,12 @@ class TroubleTicketWorkflowTest extends TestCase
         ]);
 
         $ticket->refresh();
-        $this->assertEquals('resolved', $ticket->status);
+        $this->assertEquals('closed', $ticket->status);
+        $this->assertNotNull($ticket->closed_at);
         $this->assertNotNull($ticket->repairReport);
         $this->assertCount(1, $ticket->repairAttachments);
 
-        // Step 6: Operator reviews and confirms closed with 5-star rating
+        // Step 6: Operator gives optional rating on the already-closed ticket
         $closeResponse = $this->actingAs($this->operator)->post(route('tickets.close', $ticket), [
             'rating' => 5,
             'notes' => 'Mesin sudah dapat beroperasi dengan normal kembali.',
@@ -318,12 +324,65 @@ class TroubleTicketWorkflowTest extends TestCase
         $response->assertSee('Riwayat &amp; Rekap Data', false);
         $response->assertSee('Total Tiket Bulan Ini');
         $response->assertSee('Ekspor Rekap Laporan');
+        $response->assertSee('Ekspor Laporan');
         $response->assertSee('Export Excel');
         $response->assertSee('Export CSV');
 
         // Test export CSV
         $csvResponse = $this->actingAs($this->admin)->get(route('reports.export-csv'));
         $csvResponse->assertOk();
+    }
+
+    public function test_admin_can_export_reports_with_specific_date_and_date_range(): void
+    {
+        $ticketPast = Ticket::create([
+            'ticket_number' => 'TRB-2026-00010',
+            'machine_id' => $this->machine->id,
+            'reporter_id' => $this->operator->id,
+            'created_by' => $this->operator->id,
+            'problem_category_id' => $this->category->id,
+            'priority' => 'low',
+            'status' => 'open',
+            'description' => 'Tiket masa lalu',
+        ]);
+        $ticketPast->created_at = now()->subDays(10);
+        $ticketPast->save();
+
+        $ticketTarget = Ticket::create([
+            'ticket_number' => 'TRB-2026-00011',
+            'machine_id' => $this->machine->id,
+            'reporter_id' => $this->operator->id,
+            'created_by' => $this->operator->id,
+            'problem_category_id' => $this->category->id,
+            'priority' => 'high',
+            'status' => 'open',
+            'description' => 'Tiket target',
+        ]);
+        $ticketTarget->created_at = now()->subDays(2);
+        $ticketTarget->save();
+
+        $targetDate = now()->subDays(2)->format('Y-m-d');
+
+        // Test export with single specific date
+        $singleDateResponse = $this->actingAs($this->admin)->get(route('reports.export-csv', ['date' => $targetDate]));
+        $singleDateResponse->assertOk();
+        $this->assertStringContainsString(str_replace('-', '', $targetDate), $singleDateResponse->headers->get('content-disposition'));
+
+        // Test export with date range
+        $startDate = now()->subDays(3)->format('Y-m-d');
+        $endDate = now()->format('Y-m-d');
+        $rangeResponse = $this->actingAs($this->admin)->get(route('reports.export-excel', [
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+        ]));
+        $rangeResponse->assertOk();
+        $this->assertStringContainsString(str_replace('-', '', $startDate), $rangeResponse->headers->get('content-disposition'));
+
+        // Test export collection directly filters records by date
+        $exportSingle = new TicketReportExport(['date' => $targetDate]);
+        $collectionSingle = $exportSingle->collection();
+        $this->assertTrue($collectionSingle->contains('id', $ticketTarget->id));
+        $this->assertFalse($collectionSingle->contains('id', $ticketPast->id));
     }
 
     public function test_admin_can_view_monitoring_tiket_page(): void
@@ -491,6 +550,45 @@ class TroubleTicketWorkflowTest extends TestCase
 
         $ticket->refresh();
         $this->assertEquals('in_progress', $ticket->status);
+        $this->assertDatabaseMissing('ticket_feedbacks', [
+            'ticket_id' => $ticket->id,
+        ]);
+    }
+
+    public function test_logged_in_technician_cannot_submit_feedback_for_ticket(): void
+    {
+        $ticket = Ticket::create([
+            'ticket_number' => 'TRB-TEST-0101',
+            'created_by' => $this->operator->id,
+            'reporter_id' => $this->operator->id,
+            'machine_id' => $this->machine->id,
+            'problem_category_id' => $this->category->id,
+            'priority' => 'high',
+            'status' => 'resolved',
+            'description' => 'Motor fan telah selesai diperbaiki.',
+            'resolved_at' => now(),
+        ]);
+
+        // Feedback page as technician should show notice that account cannot rate
+        $response = $this->actingAs($this->technician1)->get(route('tickets.feedback', $ticket));
+        $response->assertOk();
+        $response->assertSee('Akun Tidak Memiliki Akses Penilaian');
+        $response->assertDontSee('Kirim Feedback');
+
+        // Attempting to post rating as technician should fail gracefully
+        $postResponse = $this->actingAs($this->technician1)
+            ->from(route('tickets.feedback', $ticket))
+            ->post(route('tickets.close', $ticket), [
+                'rating' => 5,
+                'notes' => 'Teknisi mencoba menilai pekerjaannya sendiri.',
+                'from_public' => 1,
+            ]);
+
+        $postResponse->assertRedirect(route('tickets.feedback', $ticket));
+        $postResponse->assertSessionHas('error');
+
+        $ticket->refresh();
+        $this->assertEquals('resolved', $ticket->status);
         $this->assertDatabaseMissing('ticket_feedbacks', [
             'ticket_id' => $ticket->id,
         ]);

@@ -71,6 +71,22 @@ class Ticket extends Model
         return $this->activeAssignment?->technician;
     }
 
+    public function getProblemTypeAttribute(): ?string
+    {
+        if (preg_match('/^\[Jenis:\s*([^\]]+)\]/i', $this->description ?? '', $matches)) {
+            return trim($matches[1]);
+        }
+
+        return null;
+    }
+
+    public function getCleanDescriptionAttribute(): string
+    {
+        $desc = preg_replace('/^\[Jenis:\s*[^\]]+\]\s*/i', '', $this->description ?? '');
+
+        return trim($desc);
+    }
+
     public function statusHistories(): HasMany
     {
         return $this->hasMany(TicketStatusHistory::class)->latest();
@@ -105,7 +121,7 @@ class Ticket extends Model
     {
         $year = date('Y');
         $prefix = "TRB-{$year}-";
-        
+
         $latest = self::where('ticket_number', 'LIKE', "{$prefix}%")
             ->orderBy('id', 'desc')
             ->value('ticket_number');
@@ -116,7 +132,7 @@ class Ticket extends Model
             $number = 1;
         }
 
-        return $prefix . str_pad((string)$number, 4, '0', STR_PAD_LEFT);
+        return $prefix.str_pad((string) $number, 4, '0', STR_PAD_LEFT);
     }
 
     public function isOpen(): bool

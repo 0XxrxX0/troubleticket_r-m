@@ -58,16 +58,16 @@
             <div class="text-[11px] text-amber-600 font-medium mt-1 truncate">{{ $stats['pending'] }} menunggu sparepart</div>
         </div>
 
-        <!-- Resolved -->
+        <!-- Closed (Selesai) -->
         <div class="bg-white rounded-xl border border-gray-200 p-3.5 sm:p-4 shadow-xs hover:shadow-sm transition">
             <div class="flex items-center justify-between mb-1.5">
-                <span class="text-xs text-gray-500 font-medium">Resolved</span>
+                <span class="text-xs text-gray-500 font-medium">Closed (Selesai)</span>
                 <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
             </div>
             <div class="text-2xl sm:text-3xl font-black text-gray-900">{{ str_pad($stats['resolved'] + $stats['closed'], 2, '0', STR_PAD_LEFT) }}</div>
             <div class="text-[11px] text-emerald-600 font-medium mt-1 flex items-center">
                 <svg class="w-3 h-3 mr-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
-                <span class="truncate">{{ $stats['closed'] }} selesai minggu ini</span>
+                <span class="truncate">{{ $stats['closed'] }} tiket tuntas</span>
             </div>
         </div>
     </div>
@@ -132,7 +132,7 @@
                         ['label' => 'Open',        'count' => $stats['open'],        'color' => 'bg-blue-500',    'text' => 'text-blue-700'],
                         ['label' => 'In Progress',  'count' => $stats['in_progress'], 'color' => 'bg-emerald-500', 'text' => 'text-emerald-700'],
                         ['label' => 'Pending',      'count' => $stats['pending'],     'color' => 'bg-amber-500',   'text' => 'text-amber-700'],
-                        ['label' => 'Resolved',     'count' => $stats['resolved'] + $stats['closed'], 'color' => 'bg-teal-600', 'text' => 'text-teal-700'],
+                        ['label' => 'Closed (Selesai)', 'count' => $stats['resolved'] + $stats['closed'], 'color' => 'bg-emerald-600', 'text' => 'text-emerald-700'],
                     ];
                 @endphp
                 @foreach($distributions as $d)

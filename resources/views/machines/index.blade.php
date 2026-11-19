@@ -10,6 +10,9 @@
         ];
         $specKeys = array_keys($specializationMap);
         $activeTab = $tab ?? request('tab', 'mesin');
+        if (!Auth::user()->isAdmin() && $activeTab === 'pengguna') {
+            $activeTab = 'mesin';
+        }
     @endphp
 
     <div class="p-4 sm:p-5 lg:p-6 pb-12 space-y-4 lg:space-y-6" x-data="{ activeTab: '{{ $activeTab }}' }">
@@ -28,6 +31,7 @@
                     LIVE SYNC
                 </span>
 
+                @if(Auth::user()->isAdmin())
                 <div x-data="{ open: false }" class="relative">
                     <button @click="open = !open" type="button"
                             class="inline-flex items-center px-4 py-2 bg-[#00873e] hover:bg-[#007335] text-white text-xs font-bold rounded-lg shadow-sm transition">
@@ -52,6 +56,7 @@
                         </a>
                     </div>
                 </div>
+                @endif
             </div>
         </div>
 
@@ -65,12 +70,14 @@
                class="flex-1 text-center py-2 px-3 sm:px-4 rounded-lg text-xs transition cursor-pointer">
                 Data Mesin
             </button>
+            @if(Auth::user()->isAdmin())
             <button type="button"
                @click="activeTab = 'pengguna'; history.replaceState(null, '', '{{ route('machines.index') }}?tab=pengguna')"
                :class="activeTab === 'pengguna' ? 'bg-[#eaf4ed] text-emerald-800 font-bold shadow-xs' : 'text-gray-500 hover:text-gray-900 font-semibold'"
                class="flex-1 text-center py-2 px-3 sm:px-4 rounded-lg text-xs transition cursor-pointer">
                 Data Pengguna
             </button>
+            @endif
             <button type="button"
                @click="activeTab = 'teknisi'; history.replaceState(null, '', '{{ route('machines.index') }}?tab=teknisi')"
                :class="activeTab === 'teknisi' ? 'bg-[#eaf4ed] text-emerald-800 font-bold shadow-xs' : 'text-gray-500 hover:text-gray-900 font-semibold'"
@@ -91,11 +98,13 @@
                         <p class="text-[11px] text-gray-400 mt-0.5">Daftar aset dan status kesiapan operasional</p>
                     </div>
                     <div class="flex items-center gap-2.5 shrink-0">
+                        @if(Auth::user()->isAdmin())
                         <a href="{{ route('machines.create') }}"
                            class="inline-flex items-center px-3.5 py-1.5 bg-[#00873e] hover:bg-[#007335] text-white text-xs font-bold rounded-lg shadow-xs transition whitespace-nowrap">
                             <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                             Tambah Mesin
                         </a>
+                        @endif
 
                         <form method="GET" action="{{ route('machines.index') }}" class="relative">
                             <input type="hidden" name="tab" value="mesin">
@@ -117,8 +126,6 @@
                                 <th class="px-5 py-3">Plant</th>
                                 <th class="px-5 py-3">Lokasi</th>
                                 <th class="px-5 py-3 text-center">Status Operasional</th>
-                                <th class="px-5 py-3 text-center">QR Code</th>
-                                <th class="px-5 py-3 text-center">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-50 text-xs">
@@ -139,22 +146,10 @@
                                             </span>
                                         @endif
                                     </td>
-                                    <td class="px-5 py-3.5 text-center">
-                                        <a href="{{ route('machines.print-qr', $mc) }}" target="_blank"
-                                           class="inline-flex items-center justify-center px-4 py-1 bg-[#eaf4ed] hover:bg-[#d8ecdc] text-emerald-800 text-xs font-semibold rounded-lg transition">
-                                            Cetak QR
-                                        </a>
-                                    </td>
-                                    <td class="px-5 py-3.5 text-center">
-                                        <a href="{{ route('machines.edit', $mc) }}"
-                                           class="inline-flex items-center justify-center px-4 py-1 bg-[#eaf4ed] hover:bg-[#d8ecdc] text-emerald-800 text-xs font-semibold rounded-lg transition">
-                                            Edit
-                                        </a>
-                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="px-5 py-8 text-center text-xs text-gray-400 italic">
+                                    <td colspan="5" class="px-5 py-8 text-center text-xs text-gray-400 italic">
                                         Tidak ada data mesin yang sesuai.
                                     </td>
                                 </tr>
@@ -175,6 +170,7 @@
             </div>
         </div>
 
+        @if(Auth::user()->isAdmin())
         {{-- ============================================================ --}}
         {{-- TAB 2: DATA PENGGUNA --}}
         {{-- ============================================================ --}}
@@ -274,6 +270,7 @@
                 </div>
             </div>
         </div>
+        @endif
 
         {{-- ============================================================ --}}
         {{-- TAB 3: DATA TEKNISI R&M --}}
@@ -287,11 +284,13 @@
                         <p class="text-[11px] text-gray-400 mt-0.5">Daftar personel teknisi Repair &amp; Maintenance</p>
                     </div>
                     <div class="flex items-center gap-2.5 shrink-0">
+                        @if(Auth::user()->isAdmin())
                         <a href="{{ route('users.create', ['role' => 'technician']) }}"
                            class="inline-flex items-center px-3.5 py-1.5 bg-[#00873e] hover:bg-[#007335] text-white text-xs font-bold rounded-lg shadow-xs transition whitespace-nowrap">
                             <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
                             Tambah Teknisi
                         </a>
+                        @endif
 
                         <form method="GET" action="{{ route('machines.index') }}" class="relative">
                             <input type="hidden" name="tab" value="teknisi">
@@ -315,7 +314,6 @@
                                 <th class="px-5 py-3">Plant</th>
                                 <th class="px-5 py-3">Kontak</th>
                                 <th class="px-5 py-3 text-center">Status Akun</th>
-                                <th class="px-5 py-3 text-center">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-50 text-xs">
@@ -345,16 +343,10 @@
                                             </span>
                                         @endif
                                     </td>
-                                    <td class="px-5 py-3.5 text-center">
-                                        <a href="{{ route('users.edit', $tech) }}"
-                                           class="inline-flex items-center justify-center px-4 py-1 bg-[#eaf4ed] hover:bg-[#d8ecdc] text-emerald-800 text-xs font-semibold rounded-lg transition">
-                                            Kelola
-                                        </a>
-                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="8" class="px-5 py-8 text-center text-xs text-gray-400 italic">
+                                    <td colspan="7" class="px-5 py-8 text-center text-xs text-gray-400 italic">
                                         Tidak ada akun teknisi yang sesuai dengan kriteria filter.
                                     </td>
                                 </tr>

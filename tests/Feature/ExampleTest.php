@@ -15,4 +15,11 @@ class ExampleTest extends TestCase
 
         $response->assertStatus(200);
     }
+
+    public function test_root_route_redirects_to_login_for_guests(): void
+    {
+        $response = $this->get('/');
+
+        $response->assertRedirect('/login');
+    }
 }

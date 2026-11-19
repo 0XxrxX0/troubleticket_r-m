@@ -1,25 +1,32 @@
-<x-admin-layout title="Manajemen Tiket & Intervensi">
-    @php
-        $techs = isset($availableTechnicians) && $availableTechnicians->isNotEmpty()
-            ? $availableTechnicians
-            : \App\Models\User::where('role', 'technician')->where('is_active', true)->get();
+@php
+    $techs = isset($availableTechnicians) && $availableTechnicians->isNotEmpty()
+        ? $availableTechnicians
+        : \App\Models\User::where('role', 'technician')->where('is_active', true)->get();
 
-        $priorityStatusColors = [
-            'critical' => 'bg-red-50 text-red-700 border-red-200',
-            'high'     => 'bg-amber-50 text-amber-700 border-amber-200',
-            'medium'   => 'bg-yellow-50 text-yellow-700 border-yellow-200',
-            'low'      => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-        ];
+    $isAdmin = auth()->user()?->isAdmin() ?? false;
+    $isResolved = in_array($ticket->status, ['resolved', 'closed']);
+    $canIntervene = $isAdmin && ! $isResolved;
 
-        $statusColorClass = match($ticket->status) {
-            'open' => 'bg-blue-50 text-blue-700 border-blue-200',
-            'in_progress' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
-            'pending' => 'bg-amber-50 text-amber-700 border-amber-200',
-            'resolved' => 'bg-teal-50 text-teal-700 border-teal-200',
-            'closed' => 'bg-gray-100 text-gray-700 border-gray-200',
-            default => 'bg-gray-100 text-gray-600 border-gray-200',
-        };
-    @endphp
+    $pageTitle = $canIntervene ? 'Manajemen Tiket & Intervensi' : 'Detail Tiket ' . $ticket->ticket_number;
+
+    $priorityStatusColors = [
+        'critical' => 'bg-red-50 text-red-700 border-red-200',
+        'high'     => 'bg-amber-50 text-amber-700 border-amber-200',
+        'medium'   => 'bg-yellow-50 text-yellow-700 border-yellow-200',
+        'low'      => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    ];
+
+    $statusColorClass = match($ticket->status) {
+        'open' => 'bg-blue-50 text-blue-700 border-blue-200',
+        'in_progress' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'pending' => 'bg-amber-50 text-amber-700 border-amber-200',
+        'resolved' => 'bg-teal-50 text-teal-700 border-teal-200',
+        'closed' => 'bg-gray-100 text-gray-700 border-gray-200',
+        default => 'bg-gray-100 text-gray-600 border-gray-200',
+    };
+@endphp
+
+<x-admin-layout :title="$pageTitle">
 
     <div class="p-4 sm:p-5 lg:p-6 pb-12 space-y-4 lg:space-y-6">
 
@@ -29,8 +36,12 @@
         <div>
             <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                 <div>
-                    <h1 class="text-xl font-black text-gray-900 tracking-tight">Manajemen Tiket & Intervensi</h1>
-                    <p class="text-xs text-gray-500 mt-0.5">Atur tingkat urgensi dan penugasan teknisi sesuai kondisi operasional.</p>
+                    <h1 class="text-xl font-black text-gray-900 tracking-tight">
+                        {{ $canIntervene ? 'Manajemen Tiket & Intervensi' : 'Detail Tiket ' . $ticket->ticket_number }}
+                    </h1>
+                    <p class="text-xs text-gray-500 mt-0.5">
+                        {{ $canIntervene ? 'Atur tingkat urgensi dan penugasan teknisi sesuai kondisi operasional.' : 'Informasi detail kerusakan mesin, laporan perbaikan, dan status penyelesaian.' }}
+                    </p>
                 </div>
                 {{-- LIVE SYNC badge --}}
                 <div class="flex items-center space-x-2 shrink-0">
@@ -43,23 +54,31 @@
 
             {{-- Breadcrumb --}}
             <nav class="mt-3 flex items-center space-x-1.5 text-xs text-gray-400">
-                <a href="{{ route('tickets.index') }}" class="hover:text-emerald-700 font-medium">Monitoring Tiket</a>
-                <span>/</span>
-                <span class="text-gray-500 font-medium">{{ $ticket->ticket_number }}</span>
-                <span>/</span>
-                <span class="text-gray-700 font-semibold">Intervensi</span>
+                @if(auth()->user()?->isTechnician())
+                    <a href="{{ route('dashboard', ['tab' => 'pekerjaan']) }}" class="hover:text-emerald-700 font-medium">Pekerjaan Saya</a>
+                    <span>/</span>
+                    <span class="text-gray-700 font-semibold">{{ $ticket->ticket_number }}</span>
+                @else
+                    <a href="{{ route('tickets.index') }}" class="hover:text-emerald-700 font-medium">Monitoring Tiket</a>
+                    <span>/</span>
+                    <span class="text-gray-500 font-medium">{{ $ticket->ticket_number }}</span>
+                    @if($canIntervene)
+                        <span>/</span>
+                        <span class="text-gray-700 font-semibold">Intervensi</span>
+                    @endif
+                @endif
             </nav>
         </div>
 
         {{-- ============================================================ --}}
-        {{-- 2-COLUMN MAIN CONTENT --}}
+        {{-- MAIN CONTENT --}}
         {{-- ============================================================ --}}
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <div class="grid grid-cols-1 {{ $canIntervene ? 'lg:grid-cols-3' : 'lg:grid-cols-1 max-w-4xl' }} gap-6 items-start">
 
             {{-- ======================================================== --}}
-            {{-- LEFT COLUMN (2 Cols): Ticket Detail & Timeline --}}
+            {{-- MAIN COLUMN: Ticket Detail & Timeline --}}
             {{-- ======================================================== --}}
-            <div class="lg:col-span-2 space-y-6">
+            <div class="{{ $canIntervene ? 'lg:col-span-2' : 'lg:col-span-1' }} space-y-6">
 
                 {{-- MAIN TICKET CARD --}}
                 <div class="bg-white rounded-2xl border border-gray-100 shadow-xs p-6 space-y-5">
@@ -104,8 +123,16 @@
 
                     {{-- Deskripsi Kerusakan --}}
                     <div>
-                        <h3 class="text-xs font-bold text-gray-800 mb-2">Deskripsi Kerusakan</h3>
-                        <p class="text-xs text-gray-600 leading-relaxed bg-white">{{ $ticket->description }}</p>
+                        <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                            <h3 class="text-xs font-bold text-gray-800">Deskripsi Kerusakan</h3>
+                            @if($ticket->problem_type)
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200/80">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                    <span>Jenis: {{ $ticket->problem_type }}</span>
+                                </span>
+                            @endif
+                        </div>
+                        <p class="text-xs text-gray-600 leading-relaxed bg-white">{{ $ticket->clean_description ?: $ticket->description }}</p>
                     </div>
 
                     {{-- Lampiran dari Operator --}}
@@ -281,92 +308,94 @@
 
             </div>
 
-            {{-- ======================================================== --}}
-            {{-- RIGHT COLUMN (1 Col): Kontrol Intervensi Admin --}}
-            {{-- ======================================================== --}}
-            <div class="lg:col-span-1 space-y-6">
+            @if($canIntervene)
+                {{-- ======================================================== --}}
+                {{-- RIGHT COLUMN (1 Col): Kontrol Intervensi Admin --}}
+                {{-- ======================================================== --}}
+                <div class="lg:col-span-1 space-y-6">
 
-                <div class="bg-white rounded-2xl border border-gray-100 shadow-xs p-6 space-y-5">
-                    <h3 class="text-sm font-bold text-gray-900">Kontrol Intervensi Admin</h3>
+                    <div class="bg-white rounded-2xl border border-gray-100 shadow-xs p-6 space-y-5">
+                        <h3 class="text-sm font-bold text-gray-900">Kontrol Intervensi Admin</h3>
 
-                    {{-- ── 1. Ubah Prioritas ── --}}
-                    <div x-data="{ selectedPriority: '{{ $ticket->priority }}' }">
-                        <label class="block text-xs text-gray-600 font-medium mb-2">Ubah Prioritas</label>
-                        <form method="POST" action="{{ route('tickets.intervene', $ticket) }}">
-                            @csrf
-                            <input type="hidden" name="action_type" value="change_priority">
-                            <input type="hidden" name="new_priority" :value="selectedPriority">
+                        {{-- ── 1. Ubah Prioritas ── --}}
+                        <div x-data="{ selectedPriority: '{{ $ticket->priority }}' }">
+                            <label class="block text-xs text-gray-600 font-medium mb-2">Ubah Prioritas</label>
+                            <form method="POST" action="{{ route('tickets.intervene', $ticket) }}">
+                                @csrf
+                                <input type="hidden" name="action_type" value="change_priority">
+                                <input type="hidden" name="new_priority" :value="selectedPriority">
 
-                            <div class="grid grid-cols-4 gap-2 mb-3">
-                                <button type="button" @click="selectedPriority = 'critical'"
-                                    :class="selectedPriority === 'critical' ? 'bg-red-50 border-red-300 text-red-700 font-bold' : 'bg-white border-red-200 text-red-600 hover:bg-red-50'"
-                                    class="py-1.5 px-1 text-center text-xs rounded-lg border transition">
-                                    Critical
+                                <div class="grid grid-cols-4 gap-2 mb-3">
+                                    <button type="button" @click="selectedPriority = 'critical'"
+                                        :class="selectedPriority === 'critical' ? 'bg-red-50 border-red-300 text-red-700 font-bold' : 'bg-white border-red-200 text-red-600 hover:bg-red-50'"
+                                        class="py-1.5 px-1 text-center text-xs rounded-lg border transition">
+                                        Critical
+                                    </button>
+                                    <button type="button" @click="selectedPriority = 'high'"
+                                        :class="selectedPriority === 'high' ? 'bg-amber-50 border-amber-300 text-amber-700 font-bold' : 'bg-white border-amber-200 text-amber-600 hover:bg-amber-50'"
+                                        class="py-1.5 px-1 text-center text-xs rounded-lg border transition">
+                                        High
+                                    </button>
+                                    <button type="button" @click="selectedPriority = 'medium'"
+                                        :class="selectedPriority === 'medium' ? 'bg-amber-50 border-amber-300 text-amber-700 font-bold' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'"
+                                        class="py-1.5 px-1 text-center text-xs rounded-lg border transition">
+                                        Medium
+                                    </button>
+                                    <button type="button" @click="selectedPriority = 'low'"
+                                        :class="selectedPriority === 'low' ? 'bg-emerald-50 border-emerald-300 text-emerald-700 font-bold' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'"
+                                        class="py-1.5 px-1 text-center text-xs rounded-lg border transition">
+                                        Low
+                                    </button>
+                                </div>
+
+                                <button type="submit" class="w-full py-2.5 bg-[#00873e] hover:bg-[#007335] text-white font-bold text-xs rounded-lg shadow-xs transition">
+                                    Simpan Prioritas
                                 </button>
-                                <button type="button" @click="selectedPriority = 'high'"
-                                    :class="selectedPriority === 'high' ? 'bg-amber-50 border-amber-300 text-amber-700 font-bold' : 'bg-white border-amber-200 text-amber-600 hover:bg-amber-50'"
-                                    class="py-1.5 px-1 text-center text-xs rounded-lg border transition">
-                                    High
-                                </button>
-                                <button type="button" @click="selectedPriority = 'medium'"
-                                    :class="selectedPriority === 'medium' ? 'bg-amber-50 border-amber-300 text-amber-700 font-bold' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'"
-                                    class="py-1.5 px-1 text-center text-xs rounded-lg border transition">
-                                    Medium
-                                </button>
-                                <button type="button" @click="selectedPriority = 'low'"
-                                    :class="selectedPriority === 'low' ? 'bg-emerald-50 border-emerald-300 text-emerald-700 font-bold' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'"
-                                    class="py-1.5 px-1 text-center text-xs rounded-lg border transition">
-                                    Low
-                                </button>
-                            </div>
-
-                            <button type="submit" class="w-full py-2.5 bg-[#00873e] hover:bg-[#007335] text-white font-bold text-xs rounded-lg shadow-xs transition">
-                                Simpan Prioritas
-                            </button>
-                        </form>
-                    </div>
-
-                    {{-- ── 2. Manual Assign / Override ── --}}
-                    <div>
-                        <div class="text-xs font-bold text-gray-800 mb-2">Manual Assign / Override</div>
-                        <form method="POST" action="{{ route('tickets.intervene', $ticket) }}" class="space-y-3">
-                            @csrf
-                            <input type="hidden" name="action_type" value="reassign_technician">
-
-                            <div>
-                                <label class="block text-xs text-gray-600 font-medium mb-1.5">Teknisi yang ditugaskan</label>
-                                <select name="new_technician_id" required class="w-full text-xs rounded-lg border-gray-200 bg-gray-50/50 py-2.5 px-3 focus:border-emerald-500 focus:ring-emerald-500">
-                                    <option value="">Pilih teknisi R&M ▾</option>
-                                    @foreach($techs as $tech)
-                                        <option value="{{ $tech->id }}" {{ $ticket->activeAssignment?->technician_id === $tech->id ? 'selected' : '' }}>
-                                            {{ $tech->name }} ({{ $tech->department?->name ?? 'Maintenance' }})
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-                            <div>
-                                <label class="block text-xs text-gray-600 font-medium mb-1.5">Alasan pengalihan (opsional)</label>
-                                <textarea name="reason" rows="3" placeholder="Contoh: Teknisi sebelumnya sedang menangani pekerjaan urgent." class="w-full text-xs rounded-lg border-gray-200 bg-gray-50/50 p-2.5 focus:border-emerald-500 focus:ring-emerald-500 placeholder-gray-400"></textarea>
-                            </div>
-
-                            <button type="submit" class="w-full py-2.5 bg-[#00873e] hover:bg-[#007335] text-white font-bold text-xs rounded-lg shadow-xs transition">
-                                Alihkan / Tetapkan Teknisi
-                            </button>
-                        </form>
-                    </div>
-
-                    {{-- ── 3. Catatan Audit ── --}}
-                    <div class="p-3.5 bg-[#f2f8f4] border border-emerald-50/50 rounded-xl">
-                        <div class="text-xs font-bold text-gray-800 mb-0.5">Catatan Audit</div>
-                        <div class="text-[11px] text-gray-500 leading-relaxed">
-                            Setiap perubahan prioritas dan penugasan dicatat beserta admin, waktu, dan alasannya.
+                            </form>
                         </div>
+
+                        {{-- ── 2. Manual Assign / Override ── --}}
+                        <div>
+                            <div class="text-xs font-bold text-gray-800 mb-2">Manual Assign / Override</div>
+                            <form method="POST" action="{{ route('tickets.intervene', $ticket) }}" class="space-y-3">
+                                @csrf
+                                <input type="hidden" name="action_type" value="reassign_technician">
+
+                                <div>
+                                    <label class="block text-xs text-gray-600 font-medium mb-1.5">Teknisi yang ditugaskan</label>
+                                    <select name="new_technician_id" required class="w-full text-xs rounded-lg border-gray-200 bg-gray-50/50 py-2.5 px-3 focus:border-emerald-500 focus:ring-emerald-500">
+                                        <option value="">Pilih teknisi R&M ▾</option>
+                                        @foreach($techs as $tech)
+                                            <option value="{{ $tech->id }}" {{ $ticket->activeAssignment?->technician_id === $tech->id ? 'selected' : '' }}>
+                                                {{ $tech->name }} ({{ $tech->department?->name ?? 'Maintenance' }})
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs text-gray-600 font-medium mb-1.5">Alasan pengalihan (opsional)</label>
+                                    <textarea name="reason" rows="3" placeholder="Contoh: Teknisi sebelumnya sedang menangani pekerjaan urgent." class="w-full text-xs rounded-lg border-gray-200 bg-gray-50/50 p-2.5 focus:border-emerald-500 focus:ring-emerald-500 placeholder-gray-400"></textarea>
+                                </div>
+
+                                <button type="submit" class="w-full py-2.5 bg-[#00873e] hover:bg-[#007335] text-white font-bold text-xs rounded-lg shadow-xs transition">
+                                    Alihkan / Tetapkan Teknisi
+                                </button>
+                            </form>
+                        </div>
+
+                        {{-- ── 3. Catatan Audit ── --}}
+                        <div class="p-3.5 bg-[#f2f8f4] border border-emerald-50/50 rounded-xl">
+                            <div class="text-xs font-bold text-gray-800 mb-0.5">Catatan Audit</div>
+                            <div class="text-[11px] text-gray-500 leading-relaxed">
+                                Setiap perubahan prioritas dan penugasan dicatat beserta admin, waktu, dan alasannya.
+                            </div>
+                        </div>
+
                     </div>
 
                 </div>
-
-            </div>
+            @endif
 
         </div>
 

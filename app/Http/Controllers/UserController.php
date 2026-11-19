@@ -8,7 +8,6 @@ use App\Models\Plant;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules\Password;
 
 class UserController extends Controller
 {
@@ -60,6 +59,7 @@ class UserController extends Controller
         AuditLog::log('create_user', $user, null, ['nik' => $user->nik, 'name' => $user->name, 'role' => $user->role], 'Penambahan akun pengguna baru');
 
         $tab = $user->role === 'technician' ? 'teknisi' : 'pengguna';
+
         return redirect()->route('machines.index', ['tab' => $tab])->with('success', "Pengguna {$user->name} berhasil ditambahkan!");
     }
 
@@ -110,6 +110,7 @@ class UserController extends Controller
         AuditLog::log('update_user', $user, $old, $data, 'Pembaruan data pengguna');
 
         $tab = $user->role === 'technician' ? 'teknisi' : 'pengguna';
+
         return redirect()->route('machines.index', ['tab' => $tab])->with('success', "Akun {$user->name} berhasil diperbarui!");
     }
 

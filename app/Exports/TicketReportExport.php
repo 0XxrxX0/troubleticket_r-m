@@ -10,19 +10,21 @@ use Maatwebsite\Excel\Concerns\WithMapping;
 
 class TicketReportExport implements FromCollection, WithHeadings, WithMapping
 {
-    protected $request;
-
-    public function __construct($request)
-    {
-        $this->request = $request;
-    }
+    /**
+     * @param  array<string, mixed>  $request
+     */
+    public function __construct(protected array $request) {}
 
     public function collection(): Enumerable
     {
         $query = Ticket::with(['machine.plant', 'machine.department', 'reporter', 'creator', 'activeAssignment.technician', 'problemCategory', 'repairReport', 'feedback']);
 
         if (! empty($this->request['plant_id'])) {
-            $query->whereHas('machine', fn($q) => $q->where('plant_id', $this->request['plant_id']));
+            $query->whereHas('machine', fn ($q) => $q->where('plant_id', $this->request['plant_id']));
+        }
+
+        if (! empty($this->request['line_area'])) {
+            $query->whereHas('machine', fn ($q) => $q->where('line_area', $this->request['line_area']));
         }
 
         if (! empty($this->request['status'])) {
@@ -33,12 +35,16 @@ class TicketReportExport implements FromCollection, WithHeadings, WithMapping
             $query->where('priority', $this->request['priority']);
         }
 
-        if (! empty($this->request['start_date'])) {
-            $query->whereDate('created_at', '>=', $this->request['start_date']);
-        }
+        if (! empty($this->request['date'])) {
+            $query->whereDate('created_at', $this->request['date']);
+        } else {
+            if (! empty($this->request['start_date'])) {
+                $query->whereDate('created_at', '>=', $this->request['start_date']);
+            }
 
-        if (! empty($this->request['end_date'])) {
-            $query->whereDate('created_at', '<=', $this->request['end_date']);
+            if (! empty($this->request['end_date'])) {
+                $query->whereDate('created_at', '<=', $this->request['end_date']);
+            }
         }
 
         return $query->latest()->get();
@@ -83,7 +89,7 @@ class TicketReportExport implements FromCollection, WithHeadings, WithMapping
             $ticket->creator?->name ?? '-',
             $ticket->activeAssignment?->technician?->name ?? '-',
             $ticket->description,
-            $ticket->pending_reason . ($ticket->pending_notes ? " ({$ticket->pending_notes})" : ''),
+            $ticket->pending_reason.($ticket->pending_notes ? " ({$ticket->pending_notes})" : ''),
             $ticket->repairReport?->findings_analysis ?? '-',
             $ticket->repairReport?->action_taken ?? '-',
             $ticket->feedback?->rating ?? '-',

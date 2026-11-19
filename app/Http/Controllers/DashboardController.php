@@ -33,7 +33,7 @@ class DashboardController extends Controller
         $ticketQuery = Ticket::with(['machine.plant', 'reporter', 'activeAssignment.technician', 'problemCategory']);
 
         if ($plantId) {
-            $ticketQuery->whereHas('machine', fn($q) => $q->where('plant_id', $plantId));
+            $ticketQuery->whereHas('machine', fn ($q) => $q->where('plant_id', $plantId));
         }
 
         // Period filter
@@ -69,7 +69,7 @@ class DashboardController extends Controller
         ];
 
         $recentTickets = (clone $ticketQuery)->latest()->take(10)->get();
-        $plants = \App\Models\Plant::where('is_active', true)->get();
+        $plants = Plant::where('is_active', true)->get();
 
         // Technician workloads
         $technicianWorkloads = User::where('role', 'technician')
@@ -94,7 +94,7 @@ class DashboardController extends Controller
         $priorityOrder = "CASE priority WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END";
 
         // 1. Antrean tiket Open (unclaimed)
-        $openQuery = Ticket::with(['machine.plant', 'reporter', 'problemCategory'])
+        $openQuery = Ticket::with(['machine.plant', 'reporter', 'problemCategory', 'damageAttachments'])
             ->where('status', 'open')
             ->orderByRaw($priorityOrder)
             ->latest();
@@ -102,8 +102,8 @@ class DashboardController extends Controller
         if ($search) {
             $openQuery->where(function ($q) use ($search) {
                 $q->where('ticket_number', 'LIKE', "%{$search}%")
-                  ->orWhereHas('machine', fn($mq) => $mq->where('asset_code', 'LIKE', "%{$search}%")
-                      ->orWhere('name', 'LIKE', "%{$search}%"));
+                    ->orWhereHas('machine', fn ($mq) => $mq->where('asset_code', 'LIKE', "%{$search}%")
+                        ->orWhere('name', 'LIKE', "%{$search}%"));
             });
         }
 
@@ -111,11 +111,11 @@ class DashboardController extends Controller
 
         // Stats per priority (based on all open tickets, unfiltered by priority tab)
         $priorityCounts = [
-            'all'      => $allOpenTickets->count(),
+            'all' => $allOpenTickets->count(),
             'critical' => $allOpenTickets->where('priority', 'critical')->count(),
-            'high'     => $allOpenTickets->where('priority', 'high')->count(),
-            'medium'   => $allOpenTickets->where('priority', 'medium')->count(),
-            'low'      => $allOpenTickets->where('priority', 'low')->count(),
+            'high' => $allOpenTickets->where('priority', 'high')->count(),
+            'medium' => $allOpenTickets->where('priority', 'medium')->count(),
+            'low' => $allOpenTickets->where('priority', 'low')->count(),
         ];
 
         // Apply priority tab filter
@@ -124,70 +124,79 @@ class DashboardController extends Controller
             : $allOpenTickets;
 
         // 2. Pekerjaan Aktif Teknisi Ini (In Progress & Pending)
-        $activeTickets = Ticket::with(['machine.plant', 'reporter', 'problemCategory'])
+        $activeTickets = Ticket::with(['machine.plant', 'reporter', 'problemCategory', 'damageAttachments'])
             ->whereIn('status', ['in_progress', 'pending'])
             ->whereHas('assignments', function ($q) use ($technician) {
                 $q->where('technician_id', $technician->id)
-                  ->where('status', 'active');
+                    ->where('status', 'active');
             })
             ->orderByRaw($priorityOrder)
             ->latest()
             ->get();
 
-        // 3. Pekerjaan Selesai
+        // 3. Riwayat Selesai (Khusus Teknisi yang Login)
         $historySearch = $request->query('history_search', '');
         $historyFrom = $request->query('history_from', '');
         $historyTo = $request->query('history_to', '');
+        $historyReview = $request->query('history_review', $request->query('history_status', 'all'));
 
-        $completedBaseQuery = Ticket::with(['machine.plant', 'machine.department', 'repairReport', 'feedback'])
-            ->whereIn('status', ['resolved', 'closed'])
+        $completedBaseQuery = Ticket::with(['machine.plant', 'machine.department', 'repairReport.technician', 'assignments.technician', 'feedback'])
+            ->whereIn('status', ['closed', 'resolved'])
             ->whereHas('assignments', function ($q) use ($technician) {
                 $q->where('technician_id', $technician->id);
             });
 
         $totalCompletedAll = (clone $completedBaseQuery)->count();
+        $reviewedCount = (clone $completedBaseQuery)->whereHas('feedback', fn ($q) => $q->whereNotNull('rating'))->count();
+        $unreviewedCount = (clone $completedBaseQuery)->whereDoesntHave('feedback', fn ($q) => $q->whereNotNull('rating'))->count();
 
-        // Bulan ini count
+        // Bulan ini count (khusus teknisi ini)
         $thisMonthCompletedCount = (clone $completedBaseQuery)
             ->where(function ($q) {
-                $q->whereMonth('resolved_at', now()->month)->whereYear('resolved_at', now()->year)
-                  ->orWhere(function ($q2) {
-                      $q2->whereNull('resolved_at')
-                         ->whereMonth('closed_at', now()->month)
-                         ->whereYear('closed_at', now()->year);
-                  })
-                  ->orWhere(function ($q3) {
-                      $q3->whereNull('resolved_at')
-                         ->whereNull('closed_at')
-                         ->whereMonth('updated_at', now()->month)
-                         ->whereYear('updated_at', now()->year);
-                  });
+                $q->whereMonth('closed_at', now()->month)->whereYear('closed_at', now()->year)
+                    ->orWhere(function ($q2) {
+                        $q2->whereNull('closed_at')
+                            ->whereMonth('resolved_at', now()->month)
+                            ->whereYear('resolved_at', now()->year);
+                    })
+                    ->orWhere(function ($q3) {
+                        $q3->whereNull('closed_at')
+                            ->whereNull('resolved_at')
+                            ->whereMonth('updated_at', now()->month)
+                            ->whereYear('updated_at', now()->year);
+                    });
             })
             ->count();
 
         $completedQuery = clone $completedBaseQuery;
 
+        if ($historyReview === 'reviewed') {
+            $completedQuery->whereHas('feedback', fn ($q) => $q->whereNotNull('rating'));
+        } elseif ($historyReview === 'unreviewed') {
+            $completedQuery->whereDoesntHave('feedback', fn ($q) => $q->whereNotNull('rating'));
+        }
+
         if ($historySearch) {
             $completedQuery->where(function ($q) use ($historySearch) {
                 $q->where('ticket_number', 'LIKE', "%{$historySearch}%")
-                  ->orWhereHas('machine', fn($mq) => $mq->where('asset_code', 'LIKE', "%{$historySearch}%")
-                      ->orWhere('name', 'LIKE', "%{$historySearch}%"));
+                    ->orWhereHas('machine', fn ($mq) => $mq->where('asset_code', 'LIKE', "%{$historySearch}%")
+                        ->orWhere('name', 'LIKE', "%{$historySearch}%"));
             });
         }
 
         if ($historyFrom) {
             $completedQuery->where(function ($q) use ($historyFrom) {
-                $q->whereDate('resolved_at', '>=', $historyFrom)
-                  ->orWhereDate('closed_at', '>=', $historyFrom)
-                  ->orWhereDate('updated_at', '>=', $historyFrom);
+                $q->whereDate('closed_at', '>=', $historyFrom)
+                    ->orWhereDate('resolved_at', '>=', $historyFrom)
+                    ->orWhereDate('updated_at', '>=', $historyFrom);
             });
         }
 
         if ($historyTo) {
             $completedQuery->where(function ($q) use ($historyTo) {
-                $q->whereDate('resolved_at', '<=', $historyTo)
-                  ->orWhereDate('closed_at', '<=', $historyTo)
-                  ->orWhereDate('updated_at', '<=', $historyTo);
+                $q->whereDate('closed_at', '<=', $historyTo)
+                    ->orWhereDate('resolved_at', '<=', $historyTo)
+                    ->orWhereDate('updated_at', '<=', $historyTo);
             });
         }
 
@@ -195,11 +204,13 @@ class DashboardController extends Controller
             ->orderByRaw('COALESCE(closed_at, resolved_at, updated_at) DESC')
             ->get();
 
+        $myCompletedTickets = $completedTickets;
+
         $stats = [
-            'open_queue'     => $priorityCounts['all'],
+            'open_queue' => $priorityCounts['all'],
             'critical_count' => $priorityCounts['critical'],
-            'high_count'     => $priorityCounts['high'],
-            'active_jobs'    => $activeTickets->whereIn('status', ['in_progress', 'pending'])->count(),
+            'high_count' => $priorityCounts['high'],
+            'active_jobs' => $activeTickets->whereIn('status', ['in_progress', 'pending'])->count(),
             'completed_jobs' => $totalCompletedAll,
         ];
 
@@ -207,10 +218,10 @@ class DashboardController extends Controller
         $averageRating = $technician->average_rating;
 
         return view('dashboards.technician', compact(
-            'openTickets', 'activeTickets', 'completedTickets',
+            'openTickets', 'activeTickets', 'completedTickets', 'myCompletedTickets',
             'stats', 'priorityCounts', 'priorityFilter', 'search',
-            'totalCompletedAll', 'thisMonthCompletedCount',
-            'historySearch', 'historyFrom', 'historyTo',
+            'totalCompletedAll', 'thisMonthCompletedCount', 'reviewedCount', 'unreviewedCount',
+            'historySearch', 'historyFrom', 'historyTo', 'historyReview',
             'ratingCount', 'averageRating'
         ));
     }

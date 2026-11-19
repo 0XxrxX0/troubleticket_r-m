@@ -200,7 +200,7 @@ class DatabaseSeeder extends Seeder
         // 6. Sample Tickets
         // Tiket 1: Open (menunggu klaim teknisi)
         $t1 = Ticket::create([
-            'ticket_number' => 'TRB-' . date('Y') . '-0001',
+            'ticket_number' => 'TRB-'.date('Y').'-0001',
             'created_by' => $operator1->id,
             'reporter_id' => $operator1->id,
             'machine_id' => $mc1->id,
@@ -223,7 +223,7 @@ class DatabaseSeeder extends Seeder
 
         // Tiket 2: In Progress (diklaim oleh Teknisi 1)
         $t2 = Ticket::create([
-            'ticket_number' => 'TRB-' . date('Y') . '-0002',
+            'ticket_number' => 'TRB-'.date('Y').'-0002',
             'created_by' => $operator2->id,
             'reporter_id' => $operator2->id,
             'machine_id' => $mc3->id,
@@ -257,7 +257,7 @@ class DatabaseSeeder extends Seeder
 
         // Tiket 3: Pending Sparepart
         $t3 = Ticket::create([
-            'ticket_number' => 'TRB-' . date('Y') . '-0003',
+            'ticket_number' => 'TRB-'.date('Y').'-0003',
             'created_by' => $admin->id,
             'reporter_id' => $operator1->id,
             'machine_id' => $mc2->id,
@@ -293,7 +293,7 @@ class DatabaseSeeder extends Seeder
 
         // Tiket 4: Resolved (menunggu konfirmasi & rating dari Operator)
         $t4 = Ticket::create([
-            'ticket_number' => 'TRB-' . date('Y') . '-0004',
+            'ticket_number' => 'TRB-'.date('Y').'-0004',
             'created_by' => $operator1->id,
             'reporter_id' => $operator1->id,
             'machine_id' => $mc1->id,
@@ -340,7 +340,7 @@ class DatabaseSeeder extends Seeder
 
         // Tiket 5: Closed (selesai & dinilai oleh Operator)
         $t5 = Ticket::create([
-            'ticket_number' => 'TRB-' . date('Y') . '-0005',
+            'ticket_number' => 'TRB-'.date('Y').'-0005',
             'created_by' => $operator2->id,
             'reporter_id' => $operator2->id,
             'machine_id' => $mc4->id,
