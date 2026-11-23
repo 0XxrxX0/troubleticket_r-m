@@ -82,55 +82,55 @@
             </span>
         </div>
 
-        <form method="GET" action="{{ route('tickets.index') }}" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3 items-end">
-            {{-- Search query --}}
-            <div class="md:col-span-2">
-                <div class="relative">
-                    <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                    <input type="text" name="search" value="{{ request('search') }}"
-                           placeholder="Cari ID tiket / mesin / pelapor..."
-                           class="w-full pl-9 pr-3 py-2 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 placeholder-gray-400">
+        <form method="GET" action="{{ route('tickets.index') }}" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                {{-- Search query --}}
+                <div class="sm:col-span-2 md:col-span-3 lg:col-span-2">
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">PENCARIAN</label>
+                    <div class="relative">
+                        <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        <input type="text" name="search" value="{{ request('search') }}"
+                               placeholder="Cari ID tiket / mesin / pelapor..."
+                               class="w-full pl-9 pr-3 py-2 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 placeholder-gray-400 text-gray-700">
+                    </div>
                 </div>
-            </div>
 
-            {{-- Tanggal --}}
-            <div>
-                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">TANGGAL</label>
-                <input type="date" name="date" value="{{ request('date') }}"
-                       class="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 text-gray-700">
-            </div>
+                {{-- Tanggal --}}
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">TANGGAL</label>
+                    <input type="date" name="date" value="{{ request('date') }}"
+                           class="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 text-gray-700">
+                </div>
 
-            {{-- Plant --}}
-            <div>
-                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">PLANT</label>
-                <select name="plant_id" class="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 text-gray-700">
-                    <option value="">Semua Plant ▾</option>
-                    @foreach ($plants as $plant)
-                        <option value="{{ $plant->id }}" {{ request('plant_id') == $plant->id ? 'selected' : '' }}>
-                            {{ $plant->name }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
+                {{-- Plant --}}
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">PLANT</label>
+                    <select name="plant_id" class="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 text-gray-700">
+                        <option value="">Semua Plant ▾</option>
+                        @foreach ($plants as $plant)
+                            <option value="{{ $plant->id }}" {{ request('plant_id') == $plant->id ? 'selected' : '' }}>
+                                {{ $plant->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
 
-            {{-- Status --}}
-            <div>
-                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">STATUS</label>
-                <select name="status" class="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 text-gray-700">
-                    <option value="">Semua Status ▾</option>
-                    <option value="open" {{ request('status') === 'open' ? 'selected' : '' }}>Open</option>
-                    <option value="in_progress" {{ request('status') === 'in_progress' ? 'selected' : '' }}>In Progress</option>
-                    <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending</option>
-                    <option value="closed" {{ request('status') === 'closed' ? 'selected' : '' }}>Closed (Selesai)</option>
-                    <option value="closed" {{ request('status') === 'closed' ? 'selected' : '' }}>Closed</option>
-                </select>
-            </div>
+                {{-- Status --}}
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">STATUS</label>
+                    <select name="status" class="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 text-gray-700">
+                        <option value="">Semua Status ▾</option>
+                        <option value="open" {{ request('status') === 'open' ? 'selected' : '' }}>Open</option>
+                        <option value="in_progress" {{ request('status') === 'in_progress' ? 'selected' : '' }}>In Progress</option>
+                        <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending</option>
+                        <option value="closed" {{ request('status') === 'closed' ? 'selected' : '' }}>Closed (Selesai)</option>
+                    </select>
+                </div>
 
-            {{-- Prioritas & Button Terapkan --}}
-            <div class="flex items-center gap-2">
-                <div class="flex-1">
+                {{-- Prioritas --}}
+                <div>
                     <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1">PRIORITAS</label>
-                    <select name="priority" class="w-full px-2.5 py-2 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 text-gray-700">
+                    <select name="priority" class="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg focus:border-emerald-500 focus:ring-emerald-500 text-gray-700">
                         <option value="">Semua Prioritas ▾</option>
                         <option value="critical" {{ request('priority') === 'critical' ? 'selected' : '' }}>Critical</option>
                         <option value="high" {{ request('priority') === 'high' ? 'selected' : '' }}>High</option>
@@ -138,10 +138,34 @@
                         <option value="low" {{ request('priority') === 'low' ? 'selected' : '' }}>Low</option>
                     </select>
                 </div>
-                <button type="submit"
-                        class="px-4 py-2 mt-4 bg-[#00873e] hover:bg-[#007335] text-white text-xs font-bold rounded-lg shadow-sm transition shrink-0">
-                    Terapkan
-                </button>
+            </div>
+
+            {{-- Action Buttons & Filter Info --}}
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-gray-50">
+                <div class="text-[11px] text-gray-500">
+                    @if(request()->filled('search') || request()->filled('date') || request()->filled('plant_id') || request()->filled('status') || request()->filled('priority'))
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold border border-emerald-100">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            Filter aktif diterapkan
+                        </span>
+                    @else
+                        <span class="text-gray-400">Gunakan opsi filter di atas untuk menyaring data tiket.</span>
+                    @endif
+                </div>
+
+                <div class="flex items-center gap-2 self-end sm:self-auto">
+                    @if(request()->filled('search') || request()->filled('date') || request()->filled('plant_id') || request()->filled('status') || request()->filled('priority'))
+                        <a href="{{ route('tickets.index') }}"
+                           class="px-3.5 py-1.5 bg-white hover:bg-gray-50 border border-gray-200 text-gray-700 font-semibold text-xs rounded-lg transition">
+                            Reset Filter
+                        </a>
+                    @endif
+                    <button type="submit"
+                            class="inline-flex items-center gap-1.5 px-4 py-1.5 bg-[#00873e] hover:bg-[#007335] text-white font-bold text-xs rounded-lg shadow-sm transition">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
+                        Terapkan Filter
+                    </button>
+                </div>
             </div>
         </form>
     </div>
