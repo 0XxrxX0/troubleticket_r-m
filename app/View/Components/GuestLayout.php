@@ -8,10 +8,19 @@ use Illuminate\View\View;
 class GuestLayout extends Component
 {
     /**
+     * Create a new component instance.
+     */
+    public function __construct(
+        public string $maxWidth = 'max-w-md'
+    ) {}
+
+    /**
      * Get the view / contents that represents the component.
      */
     public function render(): View
     {
-        return view('layouts.guest');
+        return view('layouts.guest', [
+            'maxWidth' => $this->maxWidth,
+        ]);
     }
 }

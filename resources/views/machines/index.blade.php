@@ -26,11 +26,6 @@
                 <p class="text-xs text-gray-500 mt-0.5">Kelola aset mesin, status operasional, akun operator, dan teknisi R&amp;M.</p>
             </div>
             <div class="flex items-center space-x-3 shrink-0">
-                <span class="inline-flex items-center text-[11px] font-bold text-gray-600">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 mr-2 animate-pulse"></span>
-                    LIVE SYNC
-                </span>
-
                 @if(Auth::user()->isAdmin())
                 <div x-data="{ open: false }" class="relative">
                     <button @click="open = !open" type="button"

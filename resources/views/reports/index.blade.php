@@ -9,12 +9,6 @@
                 <h1 class="text-xl font-black text-gray-900 tracking-tight">Riwayat & Rekap Data</h1>
                 <p class="text-xs text-gray-500 mt-0.5">Cari laporan berdasarkan periode, plant, lokasi, atau status lalu ekspor rekap.</p>
             </div>
-            <div class="flex items-center space-x-2 shrink-0">
-                <span class="inline-flex items-center text-[11px] font-bold text-gray-600">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 mr-2 animate-pulse"></span>
-                    LIVE SYNC
-                </span>
-            </div>
         </div>
 
         {{-- ============================================================ --}}

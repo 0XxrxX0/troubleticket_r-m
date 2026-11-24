@@ -22,10 +22,6 @@
                 <p class="text-xs text-gray-500 mt-0.5">Kelola akun operator sebagai pelapor dan teknisi R&M yang menangani perbaikan.</p>
             </div>
             <div class="flex items-center space-x-3 shrink-0">
-                <span class="inline-flex items-center text-[11px] font-bold text-gray-600">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 mr-2 animate-pulse"></span>
-                    LIVE SYNC
-                </span>
                 <a href="{{ route('users.create') }}"
                    class="inline-flex items-center px-4 py-2 bg-[#00873e] hover:bg-[#007335] text-white text-xs font-bold rounded-lg shadow-sm transition">
                     <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>

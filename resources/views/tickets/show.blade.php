@@ -43,13 +43,6 @@
                         {{ $canIntervene ? 'Atur tingkat urgensi dan penugasan teknisi sesuai kondisi operasional.' : 'Informasi detail kerusakan mesin, laporan perbaikan, dan status penyelesaian.' }}
                     </p>
                 </div>
-                {{-- LIVE SYNC badge --}}
-                <div class="flex items-center space-x-2 shrink-0">
-                    <span class="inline-flex items-center text-[11px] font-bold text-gray-600">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 mr-2 animate-pulse"></span>
-                        LIVE SYNC
-                    </span>
-                </div>
             </div>
 
             {{-- Breadcrumb --}}

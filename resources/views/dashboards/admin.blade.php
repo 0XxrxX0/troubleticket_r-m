@@ -8,11 +8,6 @@
             <p class="text-xs text-gray-500 mt-0.5">Pantau seluruh tiket, respons klaim teknisi, dan status penanganan.</p>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-            <!-- Live Sync Badge -->
-            <span class="inline-flex items-center px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-700 text-xs font-bold">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse mr-1.5"></span>
-                LIVE SYNC
-            </span>
             <a href="{{ route('tickets.create') }}"
                class="inline-flex items-center px-4 py-2 bg-[#00873e] hover:bg-[#007335] text-white text-xs font-bold rounded-lg shadow-sm transition">
                 <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>

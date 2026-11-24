@@ -76,12 +76,8 @@
                 @endif
             </p>
         </div>
-        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
-            <span class="inline-flex items-center text-[11px] font-bold text-gray-600 bg-white border border-gray-200/90 px-3 py-1.5 rounded-lg shadow-xs">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 mr-2 animate-pulse"></span>
-                LIVE SYNC
-            </span>
-            @if(!empty($averageRating))
+        @if(!empty($averageRating))
+            <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
                 <button type="button" @click="setTab('riwayat')"
                    class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/90 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer">
                     <svg class="w-3.5 h-3.5 text-amber-500 fill-amber-400 shrink-0" viewBox="0 0 20 20" fill="currentColor">
@@ -90,8 +86,8 @@
                     <span>{{ number_format($averageRating, 1) }}</span>
                     <span class="text-amber-600/75 text-[11px] font-medium hidden sm:inline">({{ $ratingCount ?? 0 }} ulasan)</span>
                 </button>
-            @endif
-        </div>
+            </div>
+        @endif
     </div>
 
     {{-- ============================================================ --}}
