@@ -1,11 +1,5 @@
 <x-guest-layout maxWidth="max-w-md md:max-w-3xl lg:max-w-4xl">
-    <div x-data="{
-        showPassword: false,
-        fillDemo(u, p) {
-            document.getElementById('login').value = u;
-            document.getElementById('password').value = p;
-        }
-    }" class="bg-white rounded-2xl border border-gray-200/90 shadow-xl shadow-gray-200/50 overflow-hidden md:grid md:grid-cols-12 w-full">
+    <div x-data="{ showPassword: false }" class="bg-white rounded-2xl border border-gray-200/90 shadow-xl shadow-gray-200/50 overflow-hidden md:grid md:grid-cols-12 w-full">
 
         {{-- ===== LEFT PANEL: BRAND & INDUSTRIAL CONTEXT ===== --}}
         <div class="md:col-span-5 bg-[#1a3c2e] text-white p-6 sm:p-7 md:p-8 flex flex-col justify-between relative overflow-hidden">
@@ -155,32 +149,6 @@
                         </button>
                     </div>
                 </form>
-
-                {{-- Demo Accounts --}}
-                <div class="mt-5 pt-4 border-t border-gray-100">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Akses Uji Coba</span>
-                        <span class="text-[10px] text-gray-400">Password: <code class="font-mono text-gray-700 font-bold">password</code></span>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" @click="fillDemo('teknisi1', 'password')"
-                            class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-gray-200 bg-gray-50/70 hover:bg-emerald-50/70 hover:border-emerald-300 transition text-left group">
-                            <div class="truncate">
-                                <span class="block text-[9px] font-bold text-gray-500 uppercase tracking-wider group-hover:text-emerald-700">Teknisi R&amp;M</span>
-                                <span class="text-xs font-mono font-bold text-gray-900">teknisi1</span>
-                            </div>
-                            <span class="text-[10px] font-bold text-emerald-700 opacity-0 group-hover:opacity-100 transition shrink-0 ml-1">Pilih →</span>
-                        </button>
-                        <button type="button" @click="fillDemo('admin', 'password')"
-                            class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-gray-200 bg-gray-50/70 hover:bg-emerald-50/70 hover:border-emerald-300 transition text-left group">
-                            <div class="truncate">
-                                <span class="block text-[9px] font-bold text-gray-500 uppercase tracking-wider group-hover:text-emerald-700">Administrator</span>
-                                <span class="text-xs font-mono font-bold text-gray-900">admin</span>
-                            </div>
-                            <span class="text-[10px] font-bold text-emerald-700 opacity-0 group-hover:opacity-100 transition shrink-0 ml-1">Pilih →</span>
-                        </button>
-                    </div>
-                </div>
             </div>
 
             {{-- Footer Note --}}

@@ -30,34 +30,48 @@ class DatabaseSeeder extends Seeder
 
         $plant2 = Plant::create([
             'code' => 'PLT-02',
-            'name' => 'Plant 2 - KIIC Karawang',
-            'address' => 'Kawasan Industri KIIC Lot C-4, Telukjambe, Karawang',
+            'name' => 'Plant 2 - Bandung',
+            'address' => 'JL. Raya Nanjung, Sukawangi Kidul Kp N, Jelegong, Kec. Soreang, Kabupaten Bandung',
+            'is_active' => true,
+        ]);
+
+        $plant3 = Plant::create([
+            'code' => 'PLT-03',
+            'name' => 'Plant 3 - Cikarang',
+            'address' => 'Jl. Bali I Blok J-1, Cikarang Barat, Bekasi',
+            'is_active' => true,
+        ]);
+
+        $plant4 = Plant::create([
+            'code' => 'PLT-04',
+            'name' => 'Plant 4 - Cikarang',
+            'address' => 'Jl. Bali I Blok J-1, Cikarang Barat, Bekasi',
             'is_active' => true,
         ]);
 
         // 2. Departments
         $deptStamping = Department::create([
-            'code' => 'PROD-STP',
+            'code' => 'PRODUKSI',
             'name' => 'Produksi Stamping & Press',
             'description' => 'Divisi pengerjaan komponen plat baja stamping',
         ]);
 
         $deptWelding = Department::create([
-            'code' => 'PROD-WLD',
-            'name' => 'Produksi Robotic Welding & Assy',
-            'description' => 'Divisi perakitan dan pengelasan robotik',
+            'code' => 'QUALITY CONTROL',
+            'name' => 'QC',
+            'description' => 'Divisi pengecekan kualitas',
         ]);
 
         $deptMaintenance = Department::create([
-            'code' => 'MNT-RM',
+            'code' => 'RM',
             'name' => 'Repair & Maintenance (R&M)',
             'description' => 'Divisi pemeliharaan dan perbaikan mesin pabrik',
         ]);
 
         $deptQc = Department::create([
-            'code' => 'QC-QA',
-            'name' => 'Quality Control & Inspection',
-            'description' => 'Pemeriksaan standar mutu hasil produksi',
+            'code' => 'MKT',
+            'name' => 'MARKETING',
+            'description' => 'Divisi pemasaran produk',
         ]);
 
         // 3. Problem Categories
@@ -148,8 +162,8 @@ class DatabaseSeeder extends Seeder
         $operator1 = User::create([
             'nik' => 'OPR001',
             'username' => 'operator1',
-            'name' => 'Budi Santoso (Operator Stamping)',
-            'email' => 'budi.operator@madawikri.co.id',
+            'name' => 'Thanos Babi (Operator Stamping)',
+            'email' => 'thanos.operator@madawikri.co.id',
             'password' => Hash::make('password'),
             'role' => 'operator',
             'plant_id' => $plant1->id,
@@ -161,7 +175,7 @@ class DatabaseSeeder extends Seeder
         $operator2 = User::create([
             'nik' => 'OPR002',
             'username' => 'operator2',
-            'name' => 'Ahmad Fauzi (Operator Welding)',
+            'name' => 'Kunyuk Jawa (Operator Welding)',
             'email' => 'ahmad.operator@madawikri.co.id',
             'password' => Hash::make('password'),
             'role' => 'operator',
@@ -174,8 +188,8 @@ class DatabaseSeeder extends Seeder
         $teknisi1 = User::create([
             'nik' => 'TEK001',
             'username' => 'teknisi1',
-            'name' => 'Hendra Setiawan (Teknisi Hidrolik & Mekanik)',
-            'email' => 'hendra.teknisi@madawikri.co.id',
+            'name' => 'Balmong Putra (Teknisi Hidrolik & Mekanik)',
+            'email' => 'balmond.teknisi@madawikri.co.id',
             'password' => Hash::make('password'),
             'role' => 'technician',
             'plant_id' => $plant1->id,
@@ -187,8 +201,8 @@ class DatabaseSeeder extends Seeder
         $teknisi2 = User::create([
             'nik' => 'TEK002',
             'username' => 'teknisi2',
-            'name' => 'Rizky Pratama (Teknisi Listrik & PLC)',
-            'email' => 'rizky.teknisi@madawikri.co.id',
+            'name' => 'Cikur Kebakar (Teknisi Listrik & PLC)',
+            'email' => 'cikur.teknisi@madawikri.co.id',
             'password' => Hash::make('password'),
             'role' => 'technician',
             'plant_id' => $plant1->id,
